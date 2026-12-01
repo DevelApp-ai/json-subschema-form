@@ -1,0 +1,41 @@
+{
+  "name": "if-then-cross-node",
+  "description": "Cross-node rule: if/then spanning country and region; the required error is scoped parent and routed to the region node.",
+  "schema": {
+    "type": "object",
+    "title": "Account",
+    "properties": {
+      "country": { "type": "string" },
+      "region": { "type": "string" }
+    },
+    "if": { "properties": { "country": { "const": "US" } } },
+    "then": { "required": ["region"] }
+  },
+  "initialData": {},
+  "steps": [
+    { "change": "/country", "value": "US" },
+    { "change": "/region", "value": "CA" }
+  ],
+  "expect": {
+    "tree": {
+      "id": "",
+      "pointer": "",
+      "kind": "object",
+      "required": false,
+      "label": "Account",
+      "carries": ["if", "then"],
+      "children": [
+        { "id": "/country", "pointer": "/country", "kind": "string", "required": false, "label": "country", "widget": "text" },
+        { "id": "/region", "pointer": "/region", "kind": "string", "required": false, "label": "region", "widget": "text" }
+      ]
+    },
+    "stepErrors": [
+      [
+        { "pointer": "/region", "nodeId": "/region", "keyword": "required", "scope": "parent" }
+      ],
+      []
+    ],
+    "dataAfter": { "country": "US", "region": "CA" },
+    "submitResult": { "ok": true }
+  }
+}

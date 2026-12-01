@@ -1,0 +1,73 @@
+{
+  "name": "anyof-validation",
+  "description": "anyOf evaluated as an options node: a single parent-scoped anyOf error until one branch fully matches.",
+  "schema": {
+    "type": "object",
+    "title": "Checkout",
+    "properties": {
+      "payment": {
+        "title": "Payment",
+        "anyOf": [
+          {
+            "type": "object",
+            "title": "Card",
+            "properties": { "cardNumber": { "type": "string" } },
+            "required": ["cardNumber"]
+          },
+          { "type": "string", "title": "PayPal email" }
+        ]
+      }
+    }
+  },
+  "initialData": {},
+  "steps": [
+    { "change": "/payment", "value": {} },
+    { "change": "/payment/cardNumber", "value": "4242" }
+  ],
+  "expect": {
+    "tree": {
+      "id": "",
+      "pointer": "",
+      "kind": "object",
+      "required": false,
+      "label": "Checkout",
+      "children": [
+        {
+          "id": "/payment",
+          "pointer": "/payment",
+          "kind": "options",
+          "required": false,
+          "label": "Payment",
+          "options": [
+            {
+              "id": "/payment#0",
+              "pointer": "/payment",
+              "kind": "object",
+              "required": false,
+              "label": "Card",
+              "children": [
+                { "id": "/payment/cardNumber", "pointer": "/payment/cardNumber", "kind": "string", "required": true, "label": "cardNumber", "widget": "text" }
+              ]
+            },
+            {
+              "id": "/payment#1",
+              "pointer": "/payment",
+              "kind": "string",
+              "required": false,
+              "label": "PayPal email",
+              "widget": "text"
+            }
+          ]
+        }
+      ]
+    },
+    "stepErrors": [
+      [
+        { "pointer": "/payment", "nodeId": "/payment", "keyword": "anyOf", "scope": "parent" }
+      ],
+      []
+    ],
+    "dataAfter": { "payment": { "cardNumber": "4242" } },
+    "submitResult": { "ok": true }
+  }
+}

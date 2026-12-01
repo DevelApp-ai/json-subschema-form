@@ -1,0 +1,45 @@
+{
+  "name": "oneof-exactly-one",
+  "description": "oneOf requires exactly one matching branch: a value matching both branches still fails.",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "code": {
+        "oneOf": [
+          { "type": "string", "maxLength": 4 },
+          { "type": "string" }
+        ]
+      }
+    }
+  },
+  "initialData": {},
+  "steps": [{ "change": "/code", "value": "ab" }],
+  "expect": {
+    "tree": {
+      "id": "",
+      "pointer": "",
+      "kind": "object",
+      "required": false,
+      "children": [
+        {
+          "id": "/code",
+          "pointer": "/code",
+          "kind": "options",
+          "required": false,
+          "label": "code",
+          "options": [
+            { "id": "/code#0", "pointer": "/code", "kind": "string", "required": false, "label": "code", "widget": "text" },
+            { "id": "/code#1", "pointer": "/code", "kind": "string", "required": false, "label": "code", "widget": "text" }
+          ]
+        }
+      ]
+    },
+    "stepErrors": [
+      [
+        { "pointer": "/code", "nodeId": "/code", "keyword": "oneOf", "scope": "parent" }
+      ]
+    ],
+    "dataAfter": { "code": "ab" },
+    "submitResult": { "ok": false }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "name": "dependent-required",
+  "description": "dependentRequired: a parent-scoped error at the missing dependent's own location.",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "billingAddress": { "type": "string" },
+      "billingName": { "type": "string" }
+    },
+    "dependentRequired": {
+      "billingAddress": ["billingName"]
+    }
+  },
+  "initialData": {},
+  "steps": [{ "change": "/billingAddress", "value": "Main 1" }],
+  "expect": {
+    "tree": {
+      "id": "",
+      "pointer": "",
+      "kind": "object",
+      "required": false,
+      "children": [
+        { "id": "/billingAddress", "pointer": "/billingAddress", "kind": "string", "required": false, "label": "billingAddress", "widget": "text" },
+        { "id": "/billingName", "pointer": "/billingName", "kind": "string", "required": false, "label": "billingName", "widget": "text" }
+      ]
+    },
+    "stepErrors": [
+      [
+        { "pointer": "/billingName", "nodeId": "/billingName", "keyword": "dependentRequired", "scope": "parent" }
+      ]
+    ],
+    "dataAfter": { "billingAddress": "Main 1" },
+    "submitResult": { "ok": false }
+  }
+}
