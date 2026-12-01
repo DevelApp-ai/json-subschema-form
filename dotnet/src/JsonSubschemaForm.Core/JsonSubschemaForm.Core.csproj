@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>12</LangVersion>
+    <RootNamespace>JsonSubschemaForm.Core</RootNamespace>
+    <Description>Framework-agnostic form engine: JSON Schema splitting, validation, data ownership, and error routing. Native port of the TypeScript core, verified against the same conformance fixtures.</Description>
+  </PropertyGroup>
+
+</Project>
