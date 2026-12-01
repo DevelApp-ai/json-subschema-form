@@ -1,0 +1,44 @@
+@using JsonSubschemaForm.Core
+@using System.Text.Json.Nodes
+<fieldset class="@WidgetMarkup.FieldClass("jsf-array", Props.Node.Ui)">
+    @if (Props.Node.Label is not null)
+    {
+        <legend class="jsf-legend">@Props.Node.Label (@ItemCount)</legend>
+    }
+    @for (var i = 0; i < ItemCount; i++)
+    {
+        var index = i;
+        <div class="jsf-item" @key="index">
+            @Props.RenderIndexed?.Invoke(index)
+        </div>
+    }
+    <button type="button" class="jsf-add" @onclick="Add">Add item</button>
+    <ErrorList Errors="Props.Errors" />
+</fieldset>
+
+@code {
+    [Parameter]
+    public WidgetProps Props { get; set; } = null!;
+
+    private int ItemCount => (Props.Value as JsonArray)?.Count ?? 0;
+
+    /// <summary>
+    /// Appends the item template's default value, mirroring the React Add:
+    /// the replacement array is built from cloned slices because JsonNode
+    /// values cannot be shared across parents (the engine clones again at
+    /// its Change boundary).
+    /// </summary>
+    private void Add()
+    {
+        var next = new JsonArray();
+        if (Props.Value is JsonArray existing)
+        {
+            foreach (var item in existing)
+            {
+                next.Add(item?.DeepClone());
+            }
+        }
+        next.Add(WidgetProps.DefaultItemValue(Props.ItemNode));
+        Props.OnChange(next);
+    }
+}

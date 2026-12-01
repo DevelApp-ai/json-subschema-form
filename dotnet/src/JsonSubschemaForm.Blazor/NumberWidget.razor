@@ -1,0 +1,38 @@
+@using System.Globalization
+@using JsonSubschemaForm.Core
+@using System.Text.Json.Nodes
+<label class="@WidgetMarkup.FieldClass("jsf-field", Props.FieldUi)">
+    <span class="jsf-label">@WidgetMarkup.LabelText(Props.Node)@WidgetMarkup.RequiredSuffix(Props.Node)</span>
+    <input class="jsf-input" type="number" placeholder="@Props.FieldUi.Placeholder" value="@Display" @onchange="OnNumberChanged" />
+    @if (Props.FieldUi.Help is { } help)
+    {
+        <p class="jsf-help">@help</p>
+    }
+    <ErrorList Errors="Props.Errors" />
+</label>
+
+@code {
+    [Parameter]
+    public WidgetProps Props { get; set; } = null!;
+
+    private string Display => Json.TryGetNumber(Props.Value, out var number)
+        ? number.ToString(CultureInfo.InvariantCulture)
+        : "";
+
+    /// <summary>
+    /// Mirrors the React NumberField: an emptied input makes the location
+    /// absent (TS stores undefined); a parseable value becomes a number.
+    /// </summary>
+    private void OnNumberChanged(ChangeEventArgs e)
+    {
+        var raw = e.Value as string ?? string.Empty;
+        if (raw.Length == 0)
+        {
+            Props.OnRemove?.Invoke();
+        }
+        else if (double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed))
+        {
+            Props.OnChange(JsonValue.Create(parsed));
+        }
+    }
+}

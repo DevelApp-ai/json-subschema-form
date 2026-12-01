@@ -1,0 +1,15 @@
+@using JsonSubschemaForm.Core
+@if (Errors.Count > 0)
+{
+    <ul class="jsf-errors">
+        @foreach (var error in Errors)
+        {
+            <li class="jsf-error @WidgetMarkup.ScopeClass(error.Scope)">@error.Message</li>
+        }
+    </ul>
+}
+
+@code {
+    [Parameter]
+    public IReadOnlyList<ValidationError> Errors { get; set; } = Array.Empty<ValidationError>();
+}

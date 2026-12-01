@@ -1,0 +1,243 @@
+@using JsonSubschemaForm.Core
+@using Microsoft.AspNetCore.Components
+@using System.Text.Json.Nodes
+@implements IDisposable
+@if (_node is not null && _node.Ui.Hidden != true)
+{
+    <DynamicComponent Type="@_widgetType" Parameters="_widgetParameters" />
+}
+
+@code {
+    /// <summary>Node id to render: a JSON Pointer, plus "#i" for option branches.</summary>
+    [Parameter, EditorRequired]
+    public string NodeId { get; set; } = null!;
+
+    [CascadingParameter]
+    public FormLogicContext? Context { get; set; }
+
+    private SubschemaNode? _node;
+    private JsonNode? _value;
+    private IReadOnlyList<ValidationError> _errors = Array.Empty<ValidationError>();
+    private Type _widgetType = null!;
+    private IDictionary<string, object?>? _widgetParameters;
+    private ExternalStore? _store;
+    private IDisposable? _storeSubscription;
+    private FormLogicContext? _subscribedContext;
+
+    /// <summary>
+    /// Renders one subschema node: subscribes per node through the store
+    /// factory (version counter), then delegates entirely to the widget
+    /// registry. Structural nodes pass pre-rendered JsfNode children;
+    /// leaf nodes pass the data slice. No schema parsing, validation, or
+    /// data mutation happens here. Blazor port of SubFormLogic.
+    /// </summary>
+    protected override void OnInitialized()
+    {
+        if (Context is null)
+        {
+            throw new InvalidOperationException(
+                "json-subschema-form: no JsfForm ancestor. Wrap your components in <JsfForm>.");
+        }
+        Subscribe();
+        Refresh();
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (Context is not null && !ReferenceEquals(Context, _subscribedContext))
+        {
+            // The engine was rebuilt (new schema identity): move the store
+            // subscription to the new engine's store factory.
+            Subscribe();
+        }
+        if (Context is not null)
+        {
+            Refresh();
+        }
+    }
+
+    public void Dispose()
+    {
+        _storeSubscription?.Dispose();
+    }
+
+    private void Subscribe()
+    {
+        _storeSubscription?.Dispose();
+        _subscribedContext = Context;
+        _store = Context!.NodeStores.Get(NodeId);
+        _storeSubscription = _store.Subscribe(() => _ = InvokeAsync(() =>
+        {
+            Refresh();
+            StateHasChanged();
+        }));
+    }
+
+    private void Refresh()
+    {
+        _node = Validation.FindNodeById(Context!.Engine.GetTree(), NodeId)
+            ?? throw new InvalidOperationException($"json-subschema-form: unknown node id '{NodeId}'.");
+        _value = Pointer.GetPointer(Context.Engine.Peek(), _node.Pointer);
+        _errors = Context.Engine.GetErrors().Where(e => e.NodeId == NodeId).ToList();
+        BuildWidget();
+    }
+
+    private void BuildWidget()
+    {
+        var widgets = Context!.Widgets;
+        switch (_node!.Kind)
+        {
+            case "options":
+            {
+                var visible = (_node.Options ?? new List<SubschemaNode>())
+                    .Where(option => option.Ui.Hidden != true)
+                    .ToList();
+                _widgetType = widgets.TryGetValue("options", out var optionsType) ? optionsType : widgets["group"];
+                _widgetParameters = Props(new WidgetProps
+                {
+                    Node = _node,
+                    Value = _value,
+                    Errors = _errors,
+                    OnChange = OnChange,
+                    Options = visible,
+                    RenderIndexed = index => RenderNode(visible[index].Id),
+                });
+                break;
+            }
+            case "array":
+            {
+                _widgetType = widgets["array"];
+                _widgetParameters = Props(new WidgetProps
+                {
+                    Node = _node,
+                    Value = _value,
+                    Errors = _errors,
+                    OnChange = OnChange,
+                    ItemNode = _node.ItemNode,
+                    RenderIndexed = RenderArrayItem,
+                });
+                break;
+            }
+            case "object":
+            {
+                var visible = _node.Children.Where(child => child.Ui.Hidden != true).ToList();
+                _widgetType = widgets["group"];
+                _widgetParameters = Props(new WidgetProps
+                {
+                    Node = _node,
+                    Value = _value,
+                    Errors = _errors,
+                    OnChange = OnChange,
+                    ChildContent = RenderNodes(visible),
+                });
+                break;
+            }
+            default:
+            {
+                _widgetType = WidgetRegistry.Resolve(
+                    widgets,
+                    _node.Ui.Kind == "field" ? _node.Ui.Widget : null);
+                _widgetParameters = Props(new WidgetProps
+                {
+                    Node = _node,
+                    Value = _value,
+                    Errors = _errors,
+                    OnChange = OnChange,
+                    OnRemove = OnRemove,
+                });
+                break;
+            }
+        }
+    }
+
+    private static IDictionary<string, object?> Props(WidgetProps props)
+    {
+        return new Dictionary<string, object?> { ["Props"] = props };
+    }
+
+    private void OnChange(JsonNode? value)
+    {
+        Context!.Engine.Change(_node!.Pointer, value);
+    }
+
+    private void OnRemove()
+    {
+        Context!.Engine.Unset(_node!.Pointer);
+    }
+
+    /// <summary>Renders a nested JsfNode by id (group children, option branches).</summary>
+    private RenderFragment RenderNode(string nodeId)
+    {
+        return builder =>
+        {
+            builder.OpenComponent<JsfNode>(0);
+            builder.SetKey(nodeId);
+            builder.AddAttribute(1, "NodeId", nodeId);
+            builder.CloseComponent();
+        };
+    }
+
+    private RenderFragment RenderNodes(List<SubschemaNode> nodes)
+    {
+        return builder =>
+        {
+            foreach (var node in nodes)
+            {
+                builder.OpenComponent<JsfNode>(0);
+                builder.SetKey(node.Id);
+                builder.AddAttribute(1, "NodeId", node.Id);
+                builder.CloseComponent();
+            }
+        };
+    }
+
+    /// <summary>
+    /// Renders one existing array item through the leaf item template
+    /// (mirrors the React renderItem): the item widget gets its slice, its
+    /// own errors, and a change function that rebuilds the parent array.
+    /// Non-field item templates render nothing, like the TS adapter.
+    /// </summary>
+    private RenderFragment RenderArrayItem(int index)
+    {
+        var itemNode = _node!.ItemNode;
+        if (itemNode is null || itemNode.Ui.Kind != "field")
+        {
+            return _ => { };
+        }
+        var items = _value as JsonArray;
+        var widgetType = WidgetRegistry.Resolve(Context!.Widgets, itemNode.Ui.Widget);
+        var itemPointer = $"{_node.Pointer}/{index}";
+        var itemProps = new WidgetProps
+        {
+            Node = itemNode,
+            Value = items is not null && index < items.Count ? items[index] : null,
+            Errors = _errors.Where(e => e.Pointer == itemPointer).ToList(),
+            OnChange = value =>
+            {
+                // Rebuild the parent array from cloned slices (JsonNode values
+                // cannot be shared across parents); the engine clones again.
+                var next = new JsonArray();
+                if (items is not null)
+                {
+                    foreach (var item in items)
+                    {
+                        next.Add(item?.DeepClone());
+                    }
+                }
+                while (next.Count <= index)
+                {
+                    next.Add(null);
+                }
+                next[index] = value?.DeepClone();
+                OnChange(next);
+            },
+        };
+        return builder =>
+        {
+            builder.OpenComponent<DynamicComponent>(0);
+            builder.AddAttribute(1, "Type", widgetType);
+            builder.AddAttribute(2, "Parameters", Props(itemProps));
+            builder.CloseComponent();
+        };
+    }
+}

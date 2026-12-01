@@ -1,0 +1,17 @@
+@using JsonSubschemaForm.Core
+@using System.Text.Json.Nodes
+<label class="@WidgetMarkup.FieldClass("jsf-field jsf-field-boolean", Props.FieldUi)">
+    <input class="jsf-input" type="checkbox" checked="@(Json.IsTrue(Props.Value))" @onchange="OnToggled" />
+    <span class="jsf-label">@WidgetMarkup.LabelText(Props.Node)@WidgetMarkup.RequiredSuffix(Props.Node)</span>
+    <ErrorList Errors="Props.Errors" />
+</label>
+
+@code {
+    [Parameter]
+    public WidgetProps Props { get; set; } = null!;
+
+    private void OnToggled(ChangeEventArgs e)
+    {
+        Props.OnChange(JsonValue.Create(e.Value is true));
+    }
+}
