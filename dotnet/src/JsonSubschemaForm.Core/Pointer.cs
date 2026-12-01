@@ -83,6 +83,49 @@ public static class Pointer
         return SetTokens(data, tokens, 0, value);
     }
 
+    /// <summary>
+    /// Removes the value at a pointer: the location becomes absent. This is the
+    /// port of the TypeScript core storing <c>undefined</c> (JS distinguishes
+    /// undefined from null; JsonNode cannot), which adapters use when a field
+    /// is cleared. Missing locations are no-ops; the document is mutated in
+    /// place. Unsetting the root ("") yields a null document.
+    /// </summary>
+    public static JsonNode? RemovePointer(JsonNode? data, string pointer)
+    {
+        var tokens = ParsePointer(pointer);
+        if (tokens.Count == 0)
+        {
+            return null;
+        }
+        var current = data;
+        for (var i = 0; i < tokens.Count - 1; i++)
+        {
+            var token = tokens[i];
+            current = current switch
+            {
+                JsonObject o when o.ContainsKey(token) => o[token],
+                JsonArray a when TryIndex(token, a.Count, out var index) => a[index],
+                _ => null,
+            };
+            if (current is null or not (JsonObject or JsonArray))
+            {
+                return data;
+            }
+        }
+
+        var last = tokens[^1];
+        switch (current)
+        {
+            case JsonObject o:
+                o.Remove(last);
+                break;
+            case JsonArray a when TryIndex(last, a.Count, out var lastIndex):
+                a.RemoveAt(lastIndex);
+                break;
+        }
+        return data;
+    }
+
     private static JsonNode? SetTokens(JsonNode? node, List<string> tokens, int index, JsonNode? value)
     {
         if (index == tokens.Count)
