@@ -148,7 +148,7 @@ export const ArrayField: RenderObject = widget(({ node, value, errors, onChange,
       ? [h("legend", { class: "jsf-legend" }, `${node.label} (${items.length})`)]
       : []),
     ...items.map((_, index) =>
-      h("div", { key: index, class: "jsf-item" }, renderItem ? renderItem(index) : null),
+      h("div", { key: index, class: "jsf-item" }, [renderItem ? renderItem(index) : null]),
     ),
     h(
       "button",
