@@ -1,0 +1,84 @@
+/**
+ * Component smoke tests. These run in CI (vue is a devDependency); the local
+ * sandbox cannot install npm packages, so the vue-free store tests plus the
+ * demo app in CI cover local verification.
+ */
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { createSSRApp, defineComponent, h } from "vue";
+import { renderToString } from "vue/server-renderer";
+import { FormLogic, SubFormLogic, useEngine } from "../src/index.ts";
+
+const SubmitProbe = defineComponent({
+  setup() {
+    const engine = useEngine();
+    return () =>
+      h(
+        "button",
+        { type: "button", onClick: () => engine.submit() },
+        "submit",
+      );
+  },
+});
+
+function render(vnode: ReturnType<typeof h>): Promise<string> {
+  return renderToString(createSSRApp({ render: () => vnode }));
+}
+
+describe("FormLogic rendering", () => {
+  it("renders a flat object with labels, required markers, and inputs", async () => {
+    const html = await render(
+      h(FormLogic, {
+        schema: {
+          type: "object",
+          title: "Person",
+          properties: { name: { type: "string" }, role: { enum: ["admin", "user"] } },
+          required: ["name"],
+        },
+      }),
+    );
+    assert.ok(html.includes("Person"));
+    assert.ok(html.includes("name *"));
+    assert.ok(html.includes('type="text"'));
+    assert.ok(html.includes('<option value="admin">'));
+  });
+
+  it("renders options branches and nested groups", async () => {
+    const html = await render(
+      h(FormLogic, {
+        schema: {
+          type: "object",
+          properties: {
+            payment: {
+              anyOf: [
+                { type: "object", title: "Card", properties: { cardNumber: { type: "string" } } },
+                { type: "string", title: "PayPal email" },
+              ],
+            },
+          },
+        },
+      }),
+    );
+    assert.ok(html.includes("Card"));
+    assert.ok(html.includes("PayPal email"));
+    assert.ok(html.includes("cardNumber"));
+  });
+
+  it("renders slot content after the form tree (submit button via useEngine)", async () => {
+    const html = await render(
+      h(
+        FormLogic,
+        { schema: { type: "object", properties: { a: { type: "string" } } } },
+        { default: () => h(SubmitProbe) },
+      ),
+    );
+    assert.ok(html.includes("submit"));
+  });
+
+  it("SubFormLogic throws outside a FormLogic provider", async () => {
+    await assert.rejects(
+      render(h(SubFormLogic, { nodeId: "" })),
+      /FormLogic/,
+    );
+  });
+});
