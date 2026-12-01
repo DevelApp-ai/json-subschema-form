@@ -161,9 +161,9 @@ describe("UISchema application", () => {
       "/age": { "ui:options": { wide: true }, widget: 42, label: "Your age" },
       "/role": "malformed",
     });
-    assert.equal(findById(tree, "/age")?.label, "Your age");
-    assert.ok(findById(tree, "/age")?.ui.kind === "field");
-    assert.equal(findById(tree, "/age")?.ui.widget, "number");
+    const age = findById(tree, "/age");
+    assert.ok(age !== undefined && age.label === "Your age");
+    assert.ok(age !== undefined && age.ui.kind === "field" && age.ui.widget === "number");
     assert.equal(findById(tree, "/role")?.label, "Role");
   });
 
@@ -211,9 +211,11 @@ describe("UISchema memoization", () => {
     assert.equal(treeA1, treeA2, "same schema + same uiSchema object = same tree");
     assert.notEqual(treeNone, treeA1);
     assert.notEqual(treeA1, treeB);
-    assert.ok(treeA1 !== undefined && findById(treeA1, "/age")?.ui.kind === "field");
-    assert.equal(findById(treeA1, "/age")?.ui.widget, "text");
-    assert.equal(findById(treeB, "/age")?.ui.widget, "number");
-    assert.equal(findById(treeNone, "/age")?.ui.widget, "number");
+    const ageA = findById(treeA1, "/age");
+    const ageB = findById(treeB, "/age");
+    const ageNone = findById(treeNone, "/age");
+    assert.ok(ageA !== undefined && ageA.ui.kind === "field" && ageA.ui.widget === "text");
+    assert.ok(ageB !== undefined && ageB.ui.kind === "field" && ageB.ui.widget === "number");
+    assert.ok(ageNone !== undefined && ageNone.ui.kind === "field" && ageNone.ui.widget === "number");
   });
 });
