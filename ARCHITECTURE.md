@@ -18,7 +18,7 @@ flowchart TD
   js["plain JS consumers (use core build directly)"]
   blazor["JsonSubschemaForm.Blazor (Razor components)"]
   coreTS["TypeScript core engine (splitter, validation, data store, events)"]
-  coreCS["C# core engine (native port, JsonSchema.Net)"]
+  coreCS["C# core engine (native port, built-in validator)"]
   fixtures["shared JSON conformance fixtures (the spec)"]
   react --> coreTS
   vue --> coreTS
@@ -113,7 +113,7 @@ The splitter is the hardest component and must live in the core where both imple
 4. **Conditionals**: `if/then/else`, `anyOf`/`oneOf` become option nodes; the engine re-splits the affected subtree when the selected option changes.
 5. **Memoization**: splitter output is keyed by schema identity and rebuilt only for changed subtrees. Node ids remain stable across re-splits so adapters can keep component identity.
 
-Validation stacks: the TypeScript core ships a **built-in validator behind a `Validator` interface**, covering the pragmatic JSON Schema 2020-12 subset exercised by the shared fixtures (type, enum, const, required, properties/patternProperties/additionalProperties, min/maxProperties, items/prefixItems, min/maxItems, uniqueItems, minLength/maxLength/pattern, numeric comparisons, multipleOf, allOf/anyOf/oneOf/not, if/then/else, dependentRequired/dependentSchemas). The zero-dependency constraint from the D0 decisions rules out Ajv at runtime for now; an Ajv-backed `Validator` can be dropped in later without touching the engine or adapters. The C# core keeps **JsonSchema.Net**; the shared fixtures deliberately stay within the common subset, so both stacks stay conformant.
+Validation stacks: the TypeScript core ships a **built-in validator behind a `Validator` interface**, covering the pragmatic JSON Schema 2020-12 subset exercised by the shared fixtures (type, enum, const, required, properties/patternProperties/additionalProperties, min/maxProperties, items/prefixItems, min/maxItems, uniqueItems, minLength/maxLength/pattern, numeric comparisons, multipleOf, allOf/anyOf/oneOf/not, if/then/else, dependentRequired/dependentSchemas). The zero-dependency constraint from the D0 decisions rules out Ajv at runtime for now; an Ajv-backed `Validator` can be dropped in later without touching the engine or adapters. The C# core follows the same shape: it is a 1:1 port of the built-in validator behind an `IValidator` interface rather than a JsonSchema.Net adoption (see the M5 decisions); the shared fixtures deliberately stay within the common subset, so both stacks stay conformant.
 
 ## Adapter responsibilities (and nothing more)
 
@@ -224,3 +224,14 @@ UISchema was a pass-through placeholder until now; these decisions make it a rea
 - **Memoization** is keyed on (schema, uiSchema) identity pairs, so the same schema under two different UISchemas splits to two correct cached trees.
 - **Fixtures are the spec**: fixtures 015 (overrides), 016 (hidden + order, including the render-only submit proof), and 017 (branch keys) pin the semantics for both cores; the tree projection carries the UISchema extras (`hidden`, `placeholder`, `help`, `classNames`) only when a rule set them.
 - **Pages deployment**: `static.yml` builds apps/demo-react and deploys its `dist` (the starter workflow uploaded the raw repository). Demos build with a relative asset base so the same bundle works on Pages subpaths.
+
+### M5 decisions (2026-12-01)
+
+- **Port the built-in validator 1:1 instead of adopting JsonSchema.Net.** Issue #7 and the original layer diagram said "JsonSchema.Net for schema validation"; the port deviates deliberately. The shared fixtures pin our error projections (pointer, nodeId, keyword, scope), the absence rule, and the single parent-scoped anyOf error, so only a faithful port of the TS validator guarantees identical trees, error sets, and submit results. JsonSchema.Net remains a drop-in option behind `IValidator`, exactly like Ajv behind the TS `Validator`.
+- **System.Text.Json.Nodes data model.** `JsonNode`/`JsonObject`/`JsonArray` everywhere, zero external dependencies (System.Text.Json is in the BCL). JSON null is a null reference, so "absent vs null" is distinguished by the `TryGetPointer` found flag, mirroring the TS `getPointer` convention.
+- **Clone-at-boundary instead of structural sharing.** A `JsonNode` cannot be shared across parents, so the TS immutable-sharing optimization is replaced by deep clones at engine boundaries (`Change` clones the incoming value, `GetData`/`Submit` clone outbound data). Adapters (M6) will use the same per-node version counters as the TS adapters instead of relying on slice identity.
+- **In-place mutation.** `SetPointer` mutates the data tree in place (creating containers as needed, padding arrays with JSON nulls), which is safe because the engine owns the tree and clones at every boundary.
+- **Custom `Json.DeepEquals`.** Order-insensitive objects, order-sensitive arrays, numeric equality by value (1 and 1.0 equal), kind mismatches never equal. Mirrors the TS `deepEqual` used by the conformance runner.
+- **Code-point lengths and ordinal sorting.** String lengths count Unicode code points (`EnumerateRunes`) to match JS `length` semantics for minLength/maxLength; fixture-critical sorting uses `StringComparer.Ordinal`, matching TS `localeCompare` on the ASCII fixture vocabulary. `multipleOf` uses a 1e-9 relative tolerance and `MidpointRounding.AwayFromZero` mirrors `Math.round` where the TS validator rounds.
+- **Fixtures consumed as raw files.** The test project copies `packages/fixtures/fixtures/*.json` to its output directory (`CopyToOutputDirectory`) and replays them from there, so the C# conformance runner reads byte-identical fixture files without an npm step.
+- **net8.0, xUnit 2.9.2.** The solution (`dotnet/JsonSubschemaForm.sln`) holds `src/JsonSubschemaForm.Core` (no packages) and `tests/JsonSubschemaForm.Core.Tests` (xunit + Test SDK); CI runs it as a separate `dotnet` job, independent of the npm lane.

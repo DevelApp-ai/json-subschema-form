@@ -21,3 +21,13 @@ jobs:
       - run: node scripts/ci-test.mjs
       # runs the workspaces build and surfaces compiler errors with file/line
       - run: node scripts/ci-build.mjs
+
+  dotnet:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 8.0.x
+      # C# core port: unit tests + the shared fixture conformance suite
+      - run: dotnet test dotnet/JsonSubschemaForm.sln -c Release
