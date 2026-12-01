@@ -23,7 +23,7 @@ export const FormLogic = defineComponent({
   name: "FormLogic",
   props: {
     schema: { type: Object as PropType<JsonSchema>, required: true },
-    initialData: { type: null as unknown as PropType<unknown>, default: undefined },
+    initialData: { type: Object as PropType<unknown>, default: undefined },
     uiSchema: { type: Object as PropType<Record<string, unknown>>, default: undefined },
     /** Override or extend the default RenderObjects (same mechanism as React). */
     widgets: { type: Object as PropType<PartialRenderObjectRegistry>, default: undefined },
