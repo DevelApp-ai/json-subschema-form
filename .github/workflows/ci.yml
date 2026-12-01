@@ -19,4 +19,5 @@ jobs:
       - run: node scripts/ci-typecheck.mjs
       # runs the workspaces suite and surfaces failing test names as annotations
       - run: node scripts/ci-test.mjs
-      - run: npm run build
+      # runs the workspaces build and surfaces compiler errors with file/line
+      - run: node scripts/ci-build.mjs
