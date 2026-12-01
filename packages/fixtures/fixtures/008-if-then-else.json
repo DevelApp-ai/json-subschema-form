@@ -1,0 +1,31 @@
+{
+  "name": "if-then-else",
+  "description": "if/then/else stays on the node's subschema (carried, validated in M2); it does not change tree structure.",
+  "schema": {
+    "type": "object",
+    "title": "Account",
+    "properties": {
+      "country": { "type": "string" },
+      "region": { "type": "string" }
+    },
+    "if": { "properties": { "country": { "const": "US" } } },
+    "then": { "required": ["region"] }
+  },
+  "initialData": {},
+  "steps": [{ "change": "/country", "value": "US" }],
+  "expect": {
+    "tree": {
+      "id": "",
+      "pointer": "",
+      "kind": "object",
+      "required": false,
+      "label": "Account",
+      "carries": ["if", "then"],
+      "children": [
+        { "id": "/country", "pointer": "/country", "kind": "string", "required": false, "label": "country", "widget": "text" },
+        { "id": "/region", "pointer": "/region", "kind": "string", "required": false, "label": "region", "widget": "text" }
+      ]
+    },
+    "dataAfter": { "country": "US" }
+  }
+}

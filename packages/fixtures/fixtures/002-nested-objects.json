@@ -1,0 +1,49 @@
+{
+  "name": "nested-objects",
+  "description": "Nested objects split recursively; missing parents are created by change().",
+  "schema": {
+    "type": "object",
+    "title": "Customer",
+    "properties": {
+      "name": { "type": "string" },
+      "address": {
+        "type": "object",
+        "title": "Address",
+        "properties": {
+          "street": { "type": "string" },
+          "city": { "type": "string", "title": "City" }
+        },
+        "required": ["street"]
+      }
+    }
+  },
+  "initialData": {},
+  "steps": [
+    { "change": "/address/street", "value": "Main 1" },
+    { "change": "/address/city", "value": "Aarhus" }
+  ],
+  "expect": {
+    "tree": {
+      "id": "",
+      "pointer": "",
+      "kind": "object",
+      "required": false,
+      "label": "Customer",
+      "children": [
+        { "id": "/name", "pointer": "/name", "kind": "string", "required": false, "label": "name", "widget": "text" },
+        {
+          "id": "/address",
+          "pointer": "/address",
+          "kind": "object",
+          "required": false,
+          "label": "Address",
+          "children": [
+            { "id": "/address/street", "pointer": "/address/street", "kind": "string", "required": true, "label": "street", "widget": "text" },
+            { "id": "/address/city", "pointer": "/address/city", "kind": "string", "required": false, "label": "City", "widget": "text" }
+          ]
+        }
+      ]
+    },
+    "dataAfter": { "address": { "street": "Main 1", "city": "Aarhus" } }
+  }
+}

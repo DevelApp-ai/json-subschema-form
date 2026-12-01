@@ -1,0 +1,30 @@
+{
+  "name": "pattern-additional-properties",
+  "description": "patternProperties/additionalProperties are data-dependent and stay on the node's subschema; structural children come from properties only.",
+  "schema": {
+    "type": "object",
+    "title": "Metadata",
+    "properties": {
+      "name": { "type": "string" }
+    },
+    "patternProperties": {
+      "^x-": { "type": "string" }
+    },
+    "additionalProperties": false
+  },
+  "initialData": {},
+  "steps": [],
+  "expect": {
+    "tree": {
+      "id": "",
+      "pointer": "",
+      "kind": "object",
+      "required": false,
+      "label": "Metadata",
+      "carries": ["patternProperties", "additionalProperties"],
+      "children": [
+        { "id": "/name", "pointer": "/name", "kind": "string", "required": false, "label": "name", "widget": "text" }
+      ]
+    }
+  }
+}

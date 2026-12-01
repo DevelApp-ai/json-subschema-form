@@ -1,0 +1,14 @@
+{
+  "name": "@json-subschema-form/core",
+  "version": "0.1.0",
+  "description": "Framework-agnostic JSON Schema splitter and form engine core for json-subschema-form",
+  "type": "module",
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --test \"tests/**/*.test.ts\""
+  }
+}
