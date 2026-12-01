@@ -194,3 +194,12 @@ Recorded while starting M1; re-open the D0 tracking issue if any of these need r
 - **Error deduplication**: errors are deduplicated by (pointer, keyword, scope, nodeId), since parent and child subschemas intentionally overlap.
 - **Options nodes**: anyOf/oneOf are evaluated as composition keywords; a failed disjunction emits a single parent-scoped error, not per-branch sub-errors. Detailed per-branch errors land with option-selection UX (M3).
 - **Error store semantics**: `validateNode` updates one node's entry (change() auto-validates the owning node); `validateAll` and `submit` rebuild the whole state. `getErrors()` returns the accumulated state.
+
+### M3 decisions (2026-12-01)
+
+- **createElement adapter, no JSX**: the React adapter is written in plain `.ts` using `createElement`, so it runs under `node --test` without a build step and JSX stays in consumer land (demo app, consumers).
+- **Widget registry as the override mechanism** (resolving D0 decision #1): `FormLogic` accepts a `widgets` prop, a partial registry merged over `DefaultRenderObjects`. Widgets receive `(node, value, errors, onChange, children?)` and nothing more; they never touch the engine directly.
+- **Per-node external stores**: `useNodeData(nodeId)` binds one node to React via `useSyncExternalStore` over a version-counter store that bumps only for events inside that node's subtree (change, validation, own error-set changes). No global re-render.
+- **`engine.peek()`**: exposes the internal data reference (read-only) so adapters can memoize on slice identity through immutable structural sharing; `getData()` remains the cloning API.
+- **Options nodes**: all branches render (no branch-selection UX yet); per-branch error surfacing and selection operations are deferred together with array operations.
+- **Arrays**: existing items render through a leaf item template; Add appends the default item value. Remove/reorder/move are deferred until the dedicated engine operations land (D0 decision #3).
