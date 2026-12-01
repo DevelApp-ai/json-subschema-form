@@ -98,6 +98,27 @@ describe("draft-07 compatibility", () => {
   });
 });
 
+describe("raw data access", () => {
+  it("peek returns the internal reference without cloning", () => {
+    const engine = createFormEngine({ properties: { a: { type: "string" } } }, { a: "x" });
+    assert.strictEqual(engine.peek(), engine.peek());
+    assert.notStrictEqual(engine.peek(), engine.getData());
+  });
+
+  it("peek reflects change() with immutable structural sharing", () => {
+    const engine = createFormEngine(
+      { properties: { a: { type: "string" }, b: { type: "string" } } },
+      { a: "x", b: "y" },
+    );
+    const before = engine.peek() as Record<string, unknown>;
+    engine.change("/a", "z");
+    const after = engine.peek() as Record<string, unknown>;
+    assert.notStrictEqual(after, before);
+    assert.equal(after.a, "z");
+    assert.strictEqual(after.b, before.b, "untouched slices keep identity");
+  });
+});
+
 describe("engine events", () => {
   it("emits nodeChanged on change and supports unsubscribe", () => {
     const engine = createFormEngine({ properties: { a: { type: "string" } } });

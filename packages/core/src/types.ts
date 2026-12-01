@@ -94,6 +94,12 @@ export type EngineEvent =
 export interface FormEngine {
   getTree(): SubschemaNode;
   getData(): unknown;
+  /**
+   * Raw internal data reference. Read-only! Adapters use it to read slices
+   * with stable identity (immutable structural sharing keeps untouched
+   * slices identical across changes); use getData() for safe copies.
+   */
+  peek(): unknown;
   change(pointer: string, value: unknown): void;
   subscribe(listener: (event: EngineEvent) => void): () => void;
   /** Validates one node's subschema against its slice and updates its error entry. */
