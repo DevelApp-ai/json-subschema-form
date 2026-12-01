@@ -6,7 +6,7 @@ import { FormContext, type FormContextValue } from "./context.ts";
 import { createNodeStoreFactory } from "./store.ts";
 import { DefaultRenderObjects } from "./RenderObjects.ts";
 import { SubFormLogic } from "./SubFormLogic.ts";
-import type { PartialRenderObjectRegistry } from "./types.ts";
+import type { PartialRenderObjectRegistry, RenderObjectRegistry } from "./types.ts";
 
 export interface FormLogicProps {
   schema: JsonSchema;
@@ -36,7 +36,7 @@ export function FormLogic({
     return {
       engine,
       getNodeStore: createNodeStoreFactory(engine),
-      widgets: { ...DefaultRenderObjects, ...widgets },
+      widgets: { ...DefaultRenderObjects, ...widgets } as RenderObjectRegistry,
     };
   }, [schema, initialData, uiSchema, widgets]);
 
