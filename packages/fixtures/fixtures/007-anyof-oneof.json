@@ -1,0 +1,67 @@
+{
+  "name": "anyof-oneof",
+  "description": "anyOf/oneOf become option nodes with pointer-stable branch ids ('#0', '#1'); branches split recursively.",
+  "schema": {
+    "type": "object",
+    "title": "Checkout",
+    "properties": {
+      "payment": {
+        "title": "Payment",
+        "anyOf": [
+          {
+            "type": "object",
+            "title": "Card",
+            "properties": {
+              "cardNumber": { "type": "string" },
+              "expiry": { "type": "string" }
+            },
+            "required": ["cardNumber"]
+          },
+          { "type": "string", "title": "PayPal email" }
+        ]
+      }
+    }
+  },
+  "initialData": {},
+  "steps": [{ "change": "/payment/cardNumber", "value": "4242" }],
+  "expect": {
+    "tree": {
+      "id": "",
+      "pointer": "",
+      "kind": "object",
+      "required": false,
+      "label": "Checkout",
+      "children": [
+        {
+          "id": "/payment",
+          "pointer": "/payment",
+          "kind": "options",
+          "required": false,
+          "label": "Payment",
+          "options": [
+            {
+              "id": "/payment#0",
+              "pointer": "/payment",
+              "kind": "object",
+              "required": false,
+              "label": "Card",
+              "children": [
+                { "id": "/payment/cardNumber", "pointer": "/payment/cardNumber", "kind": "string", "required": true, "label": "cardNumber", "widget": "text" },
+                { "id": "/payment/expiry", "pointer": "/payment/expiry", "kind": "string", "required": false, "label": "expiry", "widget": "text" }
+              ]
+            },
+            {
+              "id": "/payment#1",
+              "pointer": "/payment",
+              "kind": "string",
+              "required": false,
+              "label": "PayPal email",
+              "widget": "text"
+            }
+          ]
+        }
+      ]
+    },
+    "dataAfter": { "payment": { "cardNumber": "4242" } }
+  }
+}

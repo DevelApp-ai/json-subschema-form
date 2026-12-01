@@ -1,0 +1,31 @@
+{
+  "name": "flat-object",
+  "description": "Flat object; required lifted onto the name node; enum maps to a select widget.",
+  "schema": {
+    "type": "object",
+    "title": "Person",
+    "properties": {
+      "name": { "type": "string", "title": "Name" },
+      "age": { "type": "integer", "minimum": 0 },
+      "role": { "enum": ["admin", "user"], "title": "Role" }
+    },
+    "required": ["name"]
+  },
+  "initialData": { "name": "Lars" },
+  "steps": [{ "change": "/age", "value": 42 }],
+  "expect": {
+    "tree": {
+      "id": "",
+      "pointer": "",
+      "kind": "object",
+      "required": false,
+      "label": "Person",
+      "children": [
+        { "id": "/name", "pointer": "/name", "kind": "string", "required": true, "label": "Name", "widget": "text" },
+        { "id": "/age", "pointer": "/age", "kind": "integer", "required": false, "label": "age", "widget": "number" },
+        { "id": "/role", "pointer": "/role", "kind": "any", "required": false, "label": "Role", "widget": "select" }
+      ]
+    },
+    "dataAfter": { "name": "Lars", "age": 42 }
+  }
+}

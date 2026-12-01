@@ -1,0 +1,54 @@
+{
+  "name": "arrays",
+  "description": "Arrays get an item template node at '/-'; prefixItems become positional children.",
+  "schema": {
+    "type": "object",
+    "title": "Hobbyist",
+    "properties": {
+      "hobbies": {
+        "type": "array",
+        "items": { "type": "string", "title": "Hobby" }
+      },
+      "scores": {
+        "type": "array",
+        "prefixItems": [
+          { "type": "string", "title": "Label" },
+          { "type": "integer", "title": "Value" }
+        ]
+      }
+    }
+  },
+  "initialData": {},
+  "steps": [{ "change": "/hobbies/0", "value": "chess" }],
+  "expect": {
+    "tree": {
+      "id": "",
+      "pointer": "",
+      "kind": "object",
+      "required": false,
+      "label": "Hobbyist",
+      "children": [
+        {
+          "id": "/hobbies",
+          "pointer": "/hobbies",
+          "kind": "array",
+          "required": false,
+          "label": "hobbies",
+          "item": { "id": "/hobbies/-", "pointer": "/hobbies/-", "kind": "string", "required": false, "label": "Hobby", "widget": "text" }
+        },
+        {
+          "id": "/scores",
+          "pointer": "/scores",
+          "kind": "array",
+          "required": false,
+          "label": "scores",
+          "children": [
+            { "id": "/scores/0", "pointer": "/scores/0", "kind": "string", "required": false, "label": "Label", "widget": "text" },
+            { "id": "/scores/1", "pointer": "/scores/1", "kind": "integer", "required": false, "label": "Value", "widget": "number" }
+          ]
+        }
+      ]
+    },
+    "dataAfter": { "hobbies": ["chess"] }
+  }
+}

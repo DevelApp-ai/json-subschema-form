@@ -1,0 +1,55 @@
+{
+  "name": "refs-and-defs",
+  "description": "$defs refs are inlined at split time, so both ref properties get self-contained subtrees.",
+  "schema": {
+    "type": "object",
+    "title": "Order",
+    "$defs": {
+      "address": {
+        "type": "object",
+        "title": "Address",
+        "properties": { "street": { "type": "string" } },
+        "required": ["street"]
+      }
+    },
+    "properties": {
+      "shipping": { "$ref": "#/$defs/address" },
+      "billing": { "$ref": "#/$defs/address" }
+    },
+    "required": ["shipping"]
+  },
+  "initialData": {},
+  "steps": [{ "change": "/billing/street", "value": "Billing St" }],
+  "expect": {
+    "tree": {
+      "id": "",
+      "pointer": "",
+      "kind": "object",
+      "required": false,
+      "label": "Order",
+      "children": [
+        {
+          "id": "/shipping",
+          "pointer": "/shipping",
+          "kind": "object",
+          "required": true,
+          "label": "Address",
+          "children": [
+            { "id": "/shipping/street", "pointer": "/shipping/street", "kind": "string", "required": true, "label": "street", "widget": "text" }
+          ]
+        },
+        {
+          "id": "/billing",
+          "pointer": "/billing",
+          "kind": "object",
+          "required": false,
+          "label": "Address",
+          "children": [
+            { "id": "/billing/street", "pointer": "/billing/street", "kind": "string", "required": true, "label": "street", "widget": "text" }
+          ]
+        }
+      ]
+    },
+    "dataAfter": { "billing": { "street": "Billing St" } }
+  }
+}

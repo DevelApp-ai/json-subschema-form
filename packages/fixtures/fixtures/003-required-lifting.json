@@ -1,0 +1,44 @@
+{
+  "name": "required-lifting",
+  "description": "Required arrays at several levels are lifted onto child nodes as booleans.",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "email": { "type": "string", "format": "email" },
+      "profile": {
+        "type": "object",
+        "properties": {
+          "bio": { "type": "string" },
+          "nickname": { "type": "string" }
+        },
+        "required": ["bio"]
+      }
+    },
+    "required": ["email", "profile"]
+  },
+  "initialData": {},
+  "steps": [{ "change": "/profile/bio", "value": "hello" }],
+  "expect": {
+    "tree": {
+      "id": "",
+      "pointer": "",
+      "kind": "object",
+      "required": false,
+      "children": [
+        { "id": "/email", "pointer": "/email", "kind": "string", "required": true, "label": "email", "widget": "text" },
+        {
+          "id": "/profile",
+          "pointer": "/profile",
+          "kind": "object",
+          "required": true,
+          "label": "profile",
+          "children": [
+            { "id": "/profile/bio", "pointer": "/profile/bio", "kind": "string", "required": true, "label": "bio", "widget": "text" },
+            { "id": "/profile/nickname", "pointer": "/profile/nickname", "kind": "string", "required": false, "label": "nickname", "widget": "text" }
+          ]
+        }
+      ]
+    },
+    "dataAfter": { "profile": { "bio": "hello" } }
+  }
+}
