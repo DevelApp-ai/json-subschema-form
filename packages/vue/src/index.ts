@@ -1,4 +1,4 @@
-export { defaultItemValue };
+export { defaultItemValue } from "./RenderObjects.ts";
 export { FormLogic } from "./FormLogic.ts";
 export { SubFormLogic } from "./SubFormLogic.ts";
 export {

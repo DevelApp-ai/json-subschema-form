@@ -1,6 +1,5 @@
 import {
   defineComponent,
-  Fragment,
   h,
   provide,
   shallowRef,
@@ -55,12 +54,11 @@ export const FormLogic = defineComponent({
 
     provide(FormContextKey, context);
 
-    // The keyed fragment remounts the tree and the slot against a rebuilt
-    // engine, so every useNodeData/useEngine binds to the new instance.
-    return () =>
-      h(Fragment, { key: seq }, [
-        h(SubFormLogic, { nodeId: context.value.engine.getTree().id }),
-        slots.default?.(),
-      ]);
+    // The tree remounts against a rebuilt engine (keyed by seq); consumers
+    // that swap schemas at runtime should key their slot content too.
+    return () => [
+      h(SubFormLogic, { key: seq, nodeId: context.value.engine.getTree().id }),
+      ...(slots.default?.() ?? []),
+    ];
   },
 });

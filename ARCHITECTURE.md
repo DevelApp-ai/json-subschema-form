@@ -207,7 +207,7 @@ Recorded while starting M1; re-open the D0 tracking issue if any of these need r
 ### M4 decisions (2026-12-01)
 
 - **Composable over hooks**: `useNodeData(nodeId)` mirrors the React adapter, but the node store's version counter feeds a Vue `ref` read inside `computed` slices, so only computeds of affected nodes re-evaluate. No global re-render, same granularity as M3.
-- **provide/inject carries a shallowRef context**: FormLogic holds the built context (engine, node stores, merged widget registry) in a `shallowRef`; changing the identity of schema/initialData/uiSchema/widgets rebuilds it and remounts the tree (and slot) against the new engine via a keyed fragment.
+- **provide/inject carries a shallowRef context**: FormLogic holds the built context (engine, node stores, merged widget registry) in a `shallowRef`; changing the identity of schema/initialData/uiSchema/widgets rebuilds it and remounts the tree against the new engine (consumers swapping schemas at runtime key their slot content, the idiomatic Vue pattern).
 - **Shared node-store module**: the vue-free `store.ts` (per-node version counters) is the same module design as the React adapter's, unit-tested independently. If a third adapter needs it, it moves to the core; until then the adapters stay independent of each other.
 - **Functional widgets with declared props**: default RenderObjects are plain render functions (`h()`, no SFCs) with an explicit shared props list, so widget props never leak as DOM attrs. Same `jsf-*` classes and the same `widgets` override mechanism as React.
 - **Demo parity**: apps/demo-vue uses idiomatic Vue (SFC + script setup) while the adapter itself stays SFC-free, mirroring the JSX-in-consumer-land rule from M3.

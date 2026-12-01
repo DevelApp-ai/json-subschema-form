@@ -1,6 +1,6 @@
 import { h, type VNode } from "vue";
 import type { SubschemaNode, ValidationError } from "@json-subschema-form/core";
-import type { RenderObject, RenderObjectProps } from "./types.ts";
+import type { RenderObject, RenderObjectProps, RenderObjectRegistry } from "./types.ts";
 import { renderObjectPropNames } from "./types.ts";
 
 /**
