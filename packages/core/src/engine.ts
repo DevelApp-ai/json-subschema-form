@@ -96,6 +96,9 @@ export function createFormEngine(
     getData() {
       return structuredClone(data);
     },
+    peek() {
+      return data;
+    },
     change(pointer: string, value: unknown) {
       data = setPointer(data, pointer, value);
       emit({ type: "nodeChanged", pointer });
