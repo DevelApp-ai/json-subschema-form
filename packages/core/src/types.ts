@@ -1,7 +1,7 @@
 /**
  * Minimal JSON Schema model used by the splitter.
  * Unknown keywords are carried through untouched, never interpreted here;
- * interpretation is the job of the validation stack (M2).
+ * interpretation is the job of the validation stack.
  */
 export interface JsonSchema {
   $ref?: string;
@@ -57,15 +57,51 @@ export interface SubschemaNode {
   ui: UINode;
 }
 
-export type EngineEvent = { type: "nodeChanged"; pointer: string };
-
 /**
- * M1 surface of the engine contract from ARCHITECTURE.md.
- * validateNode / validateAll / submit and their events land with M2.
+ * A routed validation error. `scope` is "local" when the failed keyword is
+ * applied directly to the instance location, and "parent" when the rule
+ * depends on more than that location (allOf, if/then/else, anyOf/oneOf
+ * failure, not, dependent*).
  */
+export interface ValidationError {
+  /** Instance location (JSON Pointer, RFC 6901). */
+  pointer: string;
+  /** Keyword location in the schema, e.g. /properties/age/minimum. */
+  schemaPath: string;
+  /** Owning subschema node: where an adapter should display the error. */
+  nodeId: string;
+  keyword: string;
+  message: string;
+  scope: "local" | "parent";
+}
+
+export interface SubmitResult {
+  ok: boolean;
+  errors: ValidationError[];
+  /** Deep copy of the data document, present when ok is true. */
+  data?: unknown;
+}
+
+export type EngineEvent =
+  | { type: "nodeChanged"; pointer: string }
+  | { type: "nodeValidated"; nodeId: string; errors: ValidationError[] }
+  /** The accumulated error state changed; carries the full current set. */
+  | { type: "errorsUpdated"; errors: ValidationError[] }
+  | { type: "submitBlocked"; errors: ValidationError[] }
+  | { type: "submitSucceeded"; data: unknown };
+
+/** The engine contract from ARCHITECTURE.md (M2 surface). */
 export interface FormEngine {
   getTree(): SubschemaNode;
   getData(): unknown;
   change(pointer: string, value: unknown): void;
   subscribe(listener: (event: EngineEvent) => void): () => void;
+  /** Validates one node's subschema against its slice and updates its error entry. */
+  validateNode(nodeId: string): ValidationError[];
+  /** Revalidates every structural node; rebuilds the error state. */
+  validateAll(): ValidationError[];
+  /** validateAll + submit event; returns a data snapshot on success. */
+  submit(): SubmitResult;
+  /** Accumulated error state since the last validation calls. */
+  getErrors(): ValidationError[];
 }

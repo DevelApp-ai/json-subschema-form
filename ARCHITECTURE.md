@@ -113,7 +113,7 @@ The splitter is the hardest component and must live in the core where both imple
 4. **Conditionals**: `if/then/else`, `anyOf`/`oneOf` become option nodes; the engine re-splits the affected subtree when the selected option changes.
 5. **Memoization**: splitter output is keyed by schema identity and rebuilt only for changed subtrees. Node ids remain stable across re-splits so adapters can keep component identity.
 
-Validation stacks: **Ajv** (JSON Schema draft 2020-12) in the TypeScript core, **JsonSchema.Net** in the C# core, chosen for schema-model alignment between the two.
+Validation stacks: the TypeScript core ships a **built-in validator behind a `Validator` interface**, covering the pragmatic JSON Schema 2020-12 subset exercised by the shared fixtures (type, enum, const, required, properties/patternProperties/additionalProperties, min/maxProperties, items/prefixItems, min/maxItems, uniqueItems, minLength/maxLength/pattern, numeric comparisons, multipleOf, allOf/anyOf/oneOf/not, if/then/else, dependentRequired/dependentSchemas). The zero-dependency constraint from the D0 decisions rules out Ajv at runtime for now; an Ajv-backed `Validator` can be dropped in later without touching the engine or adapters. The C# core keeps **JsonSchema.Net**; the shared fixtures deliberately stay within the common subset, so both stacks stay conformant.
 
 ## Adapter responsibilities (and nothing more)
 
@@ -186,3 +186,11 @@ Recorded while starting M1; re-open the D0 tracking issue if any of these need r
 - **draft-07 tuple form** (items as an array) is treated as prefixItems.
 - **Fixture format v1** asserts the projected tree plus optional dataAfter; stepErrors and submitResult expectations land with M2. Expectations are projection-based so the internal representation can evolve without breaking fixtures.
 - **Zero-dependency TypeScript core**: node --test with native type stripping runs the suite, tsc --noEmit typechecks in CI. The published dist bundle lands with the adapters (M3).
+
+### M2 decisions (2026-12-01)
+
+- **Validator port**: validation runs behind the `Validator` interface; the built-in implementation covers the subset above. Schemas are $ref-free by the time they reach validation, because the splitter resolves refs at split time.
+- **Absence rule**: a subschema node is only validated when its instance location exists in the data. Missing required properties are reported solely by the parent's `required` keyword and routed to the child node, mirroring `properties` semantics and avoiding duplicate errors.
+- **Error deduplication**: errors are deduplicated by (pointer, keyword, scope, nodeId), since parent and child subschemas intentionally overlap.
+- **Options nodes**: anyOf/oneOf are evaluated as composition keywords; a failed disjunction emits a single parent-scoped error, not per-branch sub-errors. Detailed per-branch errors land with option-selection UX (M3).
+- **Error store semantics**: `validateNode` updates one node's entry (change() auto-validates the owning node); `validateAll` and `submit` rebuild the whole state. `getErrors()` returns the accumulated state.

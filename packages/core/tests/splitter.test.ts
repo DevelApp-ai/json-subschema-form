@@ -102,7 +102,9 @@ describe("engine events", () => {
   it("emits nodeChanged on change and supports unsubscribe", () => {
     const engine = createFormEngine({ properties: { a: { type: "string" } } });
     const events: string[] = [];
-    const unsubscribe = engine.subscribe((event) => events.push(event.pointer));
+    const unsubscribe = engine.subscribe((event) => {
+      if (event.type === "nodeChanged") events.push(event.pointer);
+    });
     engine.change("/a", "x");
     unsubscribe();
     engine.change("/a", "y");

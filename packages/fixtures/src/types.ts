@@ -4,6 +4,14 @@ export interface FixtureStep {
   value: unknown;
 }
 
+/** Stable error projection: no messages, so any implementation can match it. */
+export interface ExpectedError {
+  pointer: string;
+  nodeId: string;
+  keyword: string;
+  scope: "local" | "parent";
+}
+
 export interface FixtureExpectation {
   /**
    * Projected subschema tree after splitting. The projection (defined by the
@@ -14,6 +22,10 @@ export interface FixtureExpectation {
   tree: Record<string, unknown>;
   /** Data state after applying all steps (deep-equal against engine.getData()). */
   dataAfter?: unknown;
+  /** Projected, sorted errors from validateAll() after each step. */
+  stepErrors?: ExpectedError[][];
+  /** Expected submit outcome after all steps. */
+  submitResult?: { ok: boolean };
 }
 
 export interface Fixture {

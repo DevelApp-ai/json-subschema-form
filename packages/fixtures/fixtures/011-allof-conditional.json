@@ -1,0 +1,39 @@
+{
+  "name": "allof-conditional",
+  "description": "allOf with a nested conditional: choosing option 'x' for field a makes b required.",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "a": { "type": "string" },
+      "b": { "type": "string" }
+    },
+    "allOf": [
+      {
+        "if": { "properties": { "a": { "const": "x" } } },
+        "then": { "required": ["b"] }
+      }
+    ]
+  },
+  "initialData": {},
+  "steps": [{ "change": "/a", "value": "x" }],
+  "expect": {
+    "tree": {
+      "id": "",
+      "pointer": "",
+      "kind": "object",
+      "required": false,
+      "carries": ["allOf"],
+      "children": [
+        { "id": "/a", "pointer": "/a", "kind": "string", "required": false, "label": "a", "widget": "text" },
+        { "id": "/b", "pointer": "/b", "kind": "string", "required": false, "label": "b", "widget": "text" }
+      ]
+    },
+    "stepErrors": [
+      [
+        { "pointer": "/b", "nodeId": "/b", "keyword": "required", "scope": "parent" }
+      ]
+    ],
+    "dataAfter": { "a": "x" },
+    "submitResult": { "ok": false }
+  }
+}

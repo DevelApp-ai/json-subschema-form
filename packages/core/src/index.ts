@@ -2,6 +2,8 @@ export type {
   JsonSchema,
   UINode,
   SubschemaNode,
+  ValidationError,
+  SubmitResult,
   EngineEvent,
   FormEngine,
 } from "./types.ts";
@@ -15,3 +17,17 @@ export {
   escapeToken,
   unescapeToken,
 } from "./pointer.ts";
+export {
+  createBuiltInValidator,
+  deepEqual,
+  type Validator,
+  type RawValidationError,
+  type ValidationScope,
+} from "./validator.ts";
+export {
+  findNodeById,
+  findOwner,
+  validateNode as validateNodeOrchestrated,
+  validateTree,
+  type ValidationDeps,
+} from "./validation.ts";
