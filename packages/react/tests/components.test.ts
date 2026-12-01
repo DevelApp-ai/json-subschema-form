@@ -7,10 +7,9 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
-import { FormLogic, useEngine } from "../src/index.ts";
-import { SubFormLogic } from "../src/index.ts";
+import { FormLogic, SubFormLogic, useEngine } from "../src/index.ts";
 
-function SubmitProbe(): string {
+function SubmitProbe() {
   const engine = useEngine();
   return createElement("button", { type: "button", onClick: () => engine.submit() }, "submit");
 }

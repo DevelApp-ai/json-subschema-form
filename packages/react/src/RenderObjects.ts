@@ -1,4 +1,5 @@
 import { createElement } from "react";
+import type { ReactNode } from "react";
 import type { RenderObject, RenderObjectProps } from "./types.ts";
 
 /**
@@ -11,7 +12,7 @@ function labelText(node: RenderObjectProps["node"]): string {
   return node.label ?? node.pointer;
 }
 
-function errorsList(errors: RenderObjectProps["errors"]): React.ReactNode[] {
+function errorsList(errors: RenderObjectProps["errors"]): ReactNode[] {
   if (errors.length === 0) return [];
   return [
     createElement(
