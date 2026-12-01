@@ -1,0 +1,7 @@
+@using JsonSubschemaForm.Blazor
+<div class="jsf-marker">@WidgetMarkup.LabelText(Props.Node)</div>
+
+@code {
+    [Parameter]
+    public WidgetProps Props { get; set; } = null!;
+}

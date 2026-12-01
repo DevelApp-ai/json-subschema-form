@@ -1,0 +1,50 @@
+@page "/"
+@using System.Text.Json.Nodes
+@using DemoBlazor.Components
+@using JsonSubschemaForm.Blazor
+
+<PageTitle>json-subschema-form Blazor demo</PageTitle>
+
+<main class="app">
+    <h1>json-subschema-form Blazor demo</h1>
+    <p>
+        Fixture scenarios rendered by the same Blazor adapter. Errors update
+        live as you type; Submit runs the engine and prints its result.
+    </p>
+    <div class="grid">
+        <ScenarioCard Title="001 flat object"
+                      Description="Required lifted onto the name node; the enum becomes a select widget.">
+            <JsfForm Schema="Schemas.Person" InitialData="Schemas.PersonData">
+                <SubmitPanel />
+            </JsfForm>
+        </ScenarioCard>
+
+        <ScenarioCard Title="010 if/then cross-node"
+                      Description="Set country to US: region becomes required via a parent-scoped rule routed to the region node.">
+            <JsfForm Schema="Schemas.Account" InitialData="Schemas.Empty">
+                <SubmitPanel />
+            </JsfForm>
+        </ScenarioCard>
+
+        <ScenarioCard Title="012 anyOf options"
+                      Description="Payment is an options node: both branches render until one fully matches.">
+            <JsfForm Schema="Schemas.Checkout" InitialData="Schemas.Empty">
+                <SubmitPanel />
+            </JsfForm>
+        </ScenarioCard>
+
+        <ScenarioCard Title="UISchema: overrides"
+                      Description="widget, label, placeholder, help, and classNames rules. The role select renders as free text; the age field relabels, but still validates as an integer.">
+            <JsfForm Schema="Schemas.Profile" UiSchema="Schemas.ProfileUi" InitialData="Schemas.Empty">
+                <SubmitPanel />
+            </JsfForm>
+        </ScenarioCard>
+
+        <ScenarioCard Title="UISchema: hidden + order"
+                      Description="Zip sorts first (order: -1) and the required country code is hidden from rendering. Submit still returns it with the data, and clearing it would still block submit: UISchema is render-only.">
+            <JsfForm Schema="Schemas.Address" UiSchema="Schemas.AddressUi" InitialData="Schemas.AddressData">
+                <SubmitPanel />
+            </JsfForm>
+        </ScenarioCard>
+    </div>
+</main>
