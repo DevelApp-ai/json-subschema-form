@@ -69,7 +69,7 @@ describe("FormLogic rendering", () => {
       h(
         FormLogic,
         { schema: { type: "object", properties: { a: { type: "string" } } } },
-        { default: () => h(SubmitProbe) },
+        { default: () => [h(SubmitProbe)] },
       ),
     );
     assert.ok(html.includes("submit"));
