@@ -43,7 +43,7 @@ describe("ref resolution", () => {
     const [a, b] = splitRoot(schema).children;
     assert.notStrictEqual(a.schema, b.schema);
     a.schema.properties = { hijacked: { type: "string" } };
-    assert.equal(b.schema.properties.street.type, "string");
+    assert.equal(b.schema.properties?.street.type, "string");
   });
 });
 

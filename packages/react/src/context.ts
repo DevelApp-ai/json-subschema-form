@@ -48,7 +48,8 @@ export interface NodeData {
 export function useNodeData(nodeId: string): NodeData {
   const { engine, getNodeStore } = useFormContext();
   const store = getNodeStore(nodeId);
-  useSyncExternalStore(store.subscribe, store.getVersion);
+  // The version counter doubles as the server snapshot: it is a pure read.
+  useSyncExternalStore(store.subscribe, store.getVersion, store.getVersion);
   const node = findNodeById(engine.getTree(), nodeId);
   if (node === undefined) {
     throw new Error(`json-subschema-form: unknown node id '${nodeId}'`);

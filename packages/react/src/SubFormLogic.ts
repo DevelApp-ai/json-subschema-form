@@ -1,4 +1,5 @@
 import { createElement, memo } from "react";
+import type { ReactNode } from "react";
 import { useNodeData, useFormContext } from "./context.ts";
 import { defaultItemValue } from "./RenderObjects.ts";
 
@@ -8,7 +9,7 @@ import { defaultItemValue } from "./RenderObjects.ts";
  * pre-rendered SubFormLogic children; leaf nodes pass the data slice.
  * Contains no schema parsing, validation, or data mutation.
  */
-export const SubFormLogic = memo(function SubFormLogic({ nodeId }: { nodeId: string }) {
+export const SubFormLogic = memo(function SubFormLogic({ nodeId }: { nodeId: string }): ReactNode {
   const { widgets } = useFormContext();
   const { node, value, errors, onChange } = useNodeData(nodeId);
 
