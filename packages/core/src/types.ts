@@ -17,6 +17,7 @@ export interface JsonSchema {
   anyOf?: JsonSchema[];
   oneOf?: JsonSchema[];
   allOf?: JsonSchema[];
+  not?: JsonSchema;
   if?: JsonSchema;
   then?: JsonSchema;
   else?: JsonSchema;
@@ -24,6 +25,24 @@ export interface JsonSchema {
   description?: string;
   enum?: unknown[];
   const?: unknown;
+  /** Numeric assertion keywords, typed for the validation stack. */
+  minimum?: number;
+  maximum?: number;
+  exclusiveMinimum?: number;
+  exclusiveMaximum?: number;
+  multipleOf?: number;
+  /** String and collection bounds, typed for the validation stack. */
+  minLength?: number;
+  maxLength?: number;
+  minItems?: number;
+  maxItems?: number;
+  minProperties?: number;
+  maxProperties?: number;
+  pattern?: string;
+  uniqueItems?: boolean;
+  /** Dependencies, typed for the validation stack. */
+  dependentRequired?: Record<string, string[]>;
+  dependentSchemas?: Record<string, JsonSchema>;
   [keyword: string]: unknown;
 }
 
