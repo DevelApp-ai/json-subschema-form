@@ -68,3 +68,76 @@ describe("FormLogic rendering", () => {
     assert.throws(() => renderToString(createElement(SubFormLogic, { nodeId: "" })), /FormLogic/);
   });
 });
+
+describe("UISchema rendering", () => {
+  it("renders placeholder, help, and classNames rules", () => {
+    const html = renderToString(
+      createElement(FormLogic, {
+        schema: { type: "object", properties: { name: { type: "string" } } },
+        uiSchema: {
+          "/name": { placeholder: "Full name", help: "As it should appear.", classNames: "wide" },
+        },
+      }),
+    );
+    assert.ok(html.includes('placeholder="Full name"'));
+    assert.ok(html.includes("As it should appear."));
+    assert.ok(html.includes("jsf-help"));
+    assert.ok(html.includes("wide"));
+  });
+
+  it("overrides widgets and labels", () => {
+    const html = renderToString(
+      createElement(FormLogic, {
+        schema: { type: "object", properties: { role: { enum: ["admin", "user"] } } },
+        uiSchema: { "/role": { widget: "text", label: "User role" } },
+      }),
+    );
+    assert.ok(html.includes("User role"));
+    assert.ok(!html.includes("<option"), "enum field renders the overridden text widget");
+    assert.ok(html.includes('type="text"'));
+  });
+
+  it("skips hidden fields, hidden children, and hidden branches", () => {
+    const html = renderToString(
+      createElement(FormLogic, {
+        schema: {
+          type: "object",
+          properties: {
+            secret: { type: "string", title: "Secret" },
+            profile: {
+              type: "object",
+              title: "Profile",
+              properties: { nickname: { type: "string" }, internalId: { type: "string" } },
+            },
+            payment: {
+              anyOf: [{ type: "string", title: "Card" }, { type: "string", title: "PayPal" }],
+            },
+          },
+        },
+        uiSchema: {
+          "/secret": { hidden: true },
+          "/profile/internalId": { hidden: true },
+          "/payment#1": { hidden: true },
+        },
+      }),
+    );
+    assert.ok(!html.includes("Secret"));
+    assert.ok(!html.includes("internalId"));
+    assert.ok(!html.includes("PayPal"));
+    assert.ok(html.includes("Card"));
+    assert.ok(html.includes("nickname"));
+  });
+
+  it("renders group children in UISchema order", () => {
+    const html = renderToString(
+      createElement(FormLogic, {
+        schema: {
+          type: "object",
+          properties: { a: { type: "string", title: "Alpha" }, b: { type: "string", title: "Beta" } },
+        },
+        uiSchema: { "/b": { order: -1 } },
+      }),
+    );
+    assert.ok(html.indexOf("Beta") < html.indexOf("Alpha"));
+  });
+});

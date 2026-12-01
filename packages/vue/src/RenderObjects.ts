@@ -13,6 +13,27 @@ function labelText(node: SubschemaNode): string {
   return node.label ?? node.pointer;
 }
 
+/** UISchema extras (all optional, all render-only). */
+interface UiExtras {
+  placeholder?: string;
+  help?: string;
+  classNames?: string;
+}
+
+/** UISchema extras; every UINode variant carries these optionally. */
+function fieldUi(node: SubschemaNode): UiExtras {
+  return node.ui;
+}
+
+/** Vue class arrays merge the adapter class with UISchema classNames. */
+function widgetClass(base: string, ui: UiExtras): unknown {
+  return ui.classNames === undefined ? base : [base, ui.classNames];
+}
+
+function helpVNode(ui: UiExtras): VNode | null {
+  return ui.help === undefined ? null : h("p", { class: "jsf-help" }, ui.help);
+}
+
 function errorsList(errors: ValidationError[]): VNode[] {
   if (errors.length === 0) return [];
   return [
@@ -37,37 +58,43 @@ function widget(render: (props: RenderObjectProps) => VNode): RenderObject {
   return component;
 }
 
-export const TextField: RenderObject = widget(({ node, value, errors, onChange }) =>
-  h("label", { class: "jsf-field" }, [
+export const TextField: RenderObject = widget(({ node, value, errors, onChange }) => {
+  const ui = fieldUi(node);
+  return h("label", { class: widgetClass("jsf-field", ui) }, [
     h("span", { class: "jsf-label" }, labelText(node) + (node.required ? " *" : "")),
     h("input", {
       class: "jsf-input",
       type: "text",
+      placeholder: ui.placeholder,
       value: typeof value === "string" ? value : "",
       onInput: (event: Event) => onChange((event.target as HTMLInputElement).value),
     }),
+    helpVNode(ui),
     ...errorsList(errors),
-  ]),
-);
+  ]);
+});
 
-export const NumberField: RenderObject = widget(({ node, value, errors, onChange }) =>
-  h("label", { class: "jsf-field" }, [
+export const NumberField: RenderObject = widget(({ node, value, errors, onChange }) => {
+  const ui = fieldUi(node);
+  return h("label", { class: widgetClass("jsf-field", ui) }, [
     h("span", { class: "jsf-label" }, labelText(node) + (node.required ? " *" : "")),
     h("input", {
       class: "jsf-input",
       type: "number",
+      placeholder: ui.placeholder,
       value: typeof value === "number" ? String(value) : "",
       onInput: (event: Event) => {
         const raw = (event.target as HTMLInputElement).value;
         onChange(raw === "" ? undefined : Number(raw));
       },
     }),
+    helpVNode(ui),
     ...errorsList(errors),
-  ]),
-);
+  ]);
+});
 
 export const CheckboxField: RenderObject = widget(({ node, value, errors, onChange }) =>
-  h("label", { class: "jsf-field jsf-field-boolean" }, [
+  h("label", { class: widgetClass("jsf-field jsf-field-boolean", fieldUi(node)) }, [
     h("input", {
       class: "jsf-input",
       type: "checkbox",
@@ -81,7 +108,8 @@ export const CheckboxField: RenderObject = widget(({ node, value, errors, onChan
 
 export const SelectField: RenderObject = widget(({ node, value, errors, onChange }) => {
   const options = Array.isArray(node.schema.enum) ? (node.schema.enum as unknown[]) : [];
-  return h("label", { class: "jsf-field" }, [
+  const ui = fieldUi(node);
+  return h("label", { class: widgetClass("jsf-field", ui) }, [
     h("span", { class: "jsf-label" }, labelText(node) + (node.required ? " *" : "")),
     h(
       "select",
@@ -95,12 +123,13 @@ export const SelectField: RenderObject = widget(({ node, value, errors, onChange
         ...options.map((option) => h("option", { value: String(option) }, String(option))),
       ],
     ),
+    helpVNode(ui),
     ...errorsList(errors),
   ]);
 });
 
 export const GroupField: RenderObject = widget(({ node, children, errors }) =>
-  h("fieldset", { class: "jsf-group" }, [
+  h("fieldset", { class: widgetClass("jsf-group", fieldUi(node)) }, [
     ...(node.label !== undefined ? [h("legend", { class: "jsf-legend" }, node.label)] : []),
     ...(children ?? []),
     ...errorsList(errors),
@@ -108,7 +137,7 @@ export const GroupField: RenderObject = widget(({ node, children, errors }) =>
 );
 
 export const OptionsField: RenderObject = widget(({ node, children, errors }) =>
-  h("fieldset", { class: "jsf-options" }, [
+  h("fieldset", { class: widgetClass("jsf-options", fieldUi(node)) }, [
     ...(node.label !== undefined ? [h("legend", { class: "jsf-legend" }, node.label)] : []),
     h("p", { class: "jsf-hint" }, "Fill in the branch that applies."),
     ...(node.options ?? []).map((option, index) =>
@@ -143,7 +172,7 @@ export function defaultItemValue(item: SubschemaNode | undefined): unknown {
 
 export const ArrayField: RenderObject = widget(({ node, value, errors, onChange, renderItem }) => {
   const items = Array.isArray(value) ? (value as unknown[]) : [];
-  return h("fieldset", { class: "jsf-array" }, [
+  return h("fieldset", { class: widgetClass("jsf-array", fieldUi(node)) }, [
     ...(node.label !== undefined
       ? [h("legend", { class: "jsf-legend" }, `${node.label} (${items.length})`)]
       : []),

@@ -211,3 +211,16 @@ Recorded while starting M1; re-open the D0 tracking issue if any of these need r
 - **Shared node-store module**: the vue-free `store.ts` (per-node version counters) is the same module design as the React adapter's, unit-tested independently. If a third adapter needs it, it moves to the core; until then the adapters stay independent of each other.
 - **Functional widgets with declared props**: default RenderObjects are plain render functions (`h()`, no SFCs) with an explicit shared props list, so widget props never leak as DOM attrs. Same `jsf-*` classes and the same `widgets` override mechanism as React.
 - **Demo parity**: apps/demo-vue uses idiomatic Vue (SFC + script setup) while the adapter itself stays SFC-free, mirroring the JSX-in-consumer-land rule from M3.
+
+### UISchema decisions (2026-12-01)
+
+UISchema was a pass-through placeholder until now; these decisions make it a real contract (tracked as a plan sub-issue).
+
+- **Pointer-keyed rules**: a UiSchema maps node ids to rules. A node's id is its JSON Pointer ("" for the root), plus a `#i` suffix for anyOf/oneOf branches. Same location, same rule: two anyOf branches with a field at the same pointer share one rule deliberately.
+- **Rule vocabulary**: `widget` (registry name), `label` (overrides node and UINode label), `hidden`, `order`, `placeholder`, `help`, `classNames`. Unknown keys and wrong-typed values are ignored (coerced, never trusted), so the vocabulary can grow without breaking older cores; malformed entries (strings, arrays, null) are ignored too.
+- **Applied at split time by the core**: one pass refines UINodes, labels, and child order immediately after splitting. Every adapter (and the C# port) sees identical UINodes and carries zero UISchema logic; adapters only honor `hidden` at render time and render the UINode extras.
+- **Render-only contract**: UISchema never changes validation, data, or submit results. A hidden required field still blocks submit; its errors simply have no visible home. Consumers hiding fields should default their data accordingly.
+- **`order` is a stable sort weight** among group children (default 0; ties keep schema order). Option branches are never reordered: branches are alternatives, not a layout.
+- **Memoization** is keyed on (schema, uiSchema) identity pairs, so the same schema under two different UISchemas splits to two correct cached trees.
+- **Fixtures are the spec**: fixtures 015 (overrides), 016 (hidden + order, including the render-only submit proof), and 017 (branch keys) pin the semantics for both cores; the tree projection carries the UISchema extras (`hidden`, `placeholder`, `help`, `classNames`) only when a rule set them.
+- **Pages deployment**: `static.yml` builds apps/demo-react and deploys its `dist` (the starter workflow uploaded the raw repository). Demos build with a relative asset base so the same bundle works on Pages subpaths.
