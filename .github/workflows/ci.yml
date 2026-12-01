@@ -15,7 +15,9 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npm run check:boundaries
-      - run: npm run typecheck
+      # runs the workspaces typecheck and surfaces tsc errors with file/line
+      - run: node scripts/ci-typecheck.mjs
       # runs the workspaces suite and surfaces failing test names as annotations
       - run: node scripts/ci-test.mjs
-      - run: npm run build
+      # runs the workspaces build and surfaces compiler errors with file/line
+      - run: node scripts/ci-build.mjs
