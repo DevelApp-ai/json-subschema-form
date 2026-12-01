@@ -33,7 +33,7 @@ export const TextField: RenderObject = ({ node, value, errors, onChange }) =>
   createElement(
     "label",
     { className: "jsf-field" },
-    createElement("span", { className: "jsf-label" }, labelText(node), node.required ? " *" : ""),
+    createElement("span", { className: "jsf-label" }, labelText(node) + (node.required ? " *" : "")),
     createElement("input", {
       className: "jsf-input",
       type: "text",
@@ -47,7 +47,7 @@ export const NumberField: RenderObject = ({ node, value, errors, onChange }) =>
   createElement(
     "label",
     { className: "jsf-field" },
-    createElement("span", { className: "jsf-label" }, labelText(node), node.required ? " *" : ""),
+    createElement("span", { className: "jsf-label" }, labelText(node) + (node.required ? " *" : "")),
     createElement("input", {
       className: "jsf-input",
       type: "number",
@@ -70,7 +70,7 @@ export const CheckboxField: RenderObject = ({ node, value, errors, onChange }) =
       checked: value === true,
       onChange: (event) => onChange((event.target as HTMLInputElement).checked),
     }),
-    createElement("span", { className: "jsf-label" }, labelText(node), node.required ? " *" : ""),
+    createElement("span", { className: "jsf-label" }, labelText(node) + (node.required ? " *" : "")),
     ...errorsList(errors),
   );
 
@@ -79,7 +79,7 @@ export const SelectField: RenderObject = ({ node, value, errors, onChange }) => 
   return createElement(
     "label",
     { className: "jsf-field" },
-    createElement("span", { className: "jsf-label" }, labelText(node), node.required ? " *" : ""),
+    createElement("span", { className: "jsf-label" }, labelText(node) + (node.required ? " *" : "")),
     createElement(
       "select",
       {
