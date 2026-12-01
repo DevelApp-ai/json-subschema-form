@@ -2,29 +2,37 @@ import type { JsonSchema, SubschemaNode, UINode } from "./types.ts";
 import type { RefResolver } from "./refresolver.ts";
 import { createRefResolver } from "./refresolver.ts";
 import { escapeToken } from "./pointer.ts";
+import { applyUiSchema } from "./uischema.ts";
 
 /**
  * Splits a JSON Schema into a tree of self-contained subschema nodes.
  *
  * Structural rules (see ARCHITECTURE.md, "Splitter rules"):
  * - properties and prefixItems produce child nodes (positional items use /0, /1, ...).
- * - arrays get an item template node at pointer "/-".
+ * - arrays get an item template node at pointer \"/-\".
  * - anyOf/oneOf become option nodes; if/then/else stays on the schema for M2 validation.
  * - patternProperties/additionalProperties stay on the schema; they are data-dependent.
  * - required is lifted onto each child node as `required: boolean`.
- * - node ids are the node's pointer (plus "#i" for option branches), so component
+ * - node ids are the node's pointer (plus \"#i\" for option branches), so component
  *   identity survives re-splits as long as data locations persist.
+ * - UISchema rules (render-only) refine UINodes, labels, and child order.
  *
- * Output is memoized per root schema object identity.
+ * Output is memoized per (schema, uiSchema) identity pair.
  */
-const rootTreeCache = new WeakMap<object, SubschemaNode>();
+const rootTreeCache = new WeakMap<object, Map<object | undefined, SubschemaNode>>();
 
-export function splitRoot(schema: JsonSchema): SubschemaNode {
-  const cached = rootTreeCache.get(schema);
+export function splitRoot(schema: JsonSchema, uiSchema?: Record<string, unknown>): SubschemaNode {
+  let byUiSchema = rootTreeCache.get(schema);
+  if (byUiSchema === undefined) {
+    byUiSchema = new Map();
+    rootTreeCache.set(schema, byUiSchema);
+  }
+  const cached = byUiSchema.get(uiSchema);
   if (cached !== undefined) return cached;
   const resolver = createRefResolver(schema);
   const tree = splitNode(schema, "", undefined, false, resolver);
-  rootTreeCache.set(schema, tree);
+  applyUiSchema(tree, uiSchema);
+  byUiSchema.set(uiSchema, tree);
   return tree;
 }
 

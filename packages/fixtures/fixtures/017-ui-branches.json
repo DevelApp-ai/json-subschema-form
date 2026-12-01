@@ -1,0 +1,87 @@
+{
+  "name": "ui-branches",
+  "description": "UISchema on anyOf branches: `pointer#i` keys override branch labels, and pointer keys reach into branch fields. Validation is unchanged.",
+  "schema": {
+    "type": "object",
+    "title": "Checkout",
+    "properties": {
+      "payment": {
+        "title": "Payment",
+        "anyOf": [
+          {
+            "type": "object",
+            "title": "Card",
+            "properties": { "cardNumber": { "type": "string" } },
+            "required": ["cardNumber"]
+          },
+          { "type": "string", "title": "PayPal email" }
+        ]
+      }
+    }
+  },
+  "uiSchema": {
+    "/payment#0": { "label": "Credit or debit card" },
+    "/payment/cardNumber": { "label": "Card number", "placeholder": "4242 4242 4242 4242", "help": "We never store the full number." },
+    "/payment#1": { "label": "PayPal" }
+  },
+  "initialData": {},
+  "steps": [
+    { "change": "/payment", "value": {} },
+    { "change": "/payment/cardNumber", "value": "4242" }
+  ],
+  "expect": {
+    "tree": {
+      "id": "",
+      "pointer": "",
+      "kind": "object",
+      "required": false,
+      "label": "Checkout",
+      "children": [
+        {
+          "id": "/payment",
+          "pointer": "/payment",
+          "kind": "options",
+          "required": false,
+          "label": "Payment",
+          "options": [
+            {
+              "id": "/payment#0",
+              "pointer": "/payment",
+              "kind": "object",
+              "required": false,
+              "label": "Credit or debit card",
+              "children": [
+                {
+                  "id": "/payment/cardNumber",
+                  "pointer": "/payment/cardNumber",
+                  "kind": "string",
+                  "required": true,
+                  "label": "Card number",
+                  "widget": "text",
+                  "placeholder": "4242 4242 4242 4242",
+                  "help": "We never store the full number."
+                }
+              ]
+            },
+            {
+              "id": "/payment#1",
+              "pointer": "/payment",
+              "kind": "string",
+              "required": false,
+              "label": "PayPal",
+              "widget": "text"
+            }
+          ]
+        }
+      ]
+    },
+    "stepErrors": [
+      [
+        { "pointer": "/payment", "nodeId": "/payment", "keyword": "anyOf", "scope": "parent" }
+      ],
+      []
+    ],
+    "dataAfter": { "payment": { "cardNumber": "4242" } },
+    "submitResult": { "ok": true }
+  }
+}

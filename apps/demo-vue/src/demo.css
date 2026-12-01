@@ -50,6 +50,13 @@
   margin: 0.25rem 0 0;
 }
 
+/* UISchema help text, rendered by the default widgets */
+.jsf-help {
+  color: #5e6c84;
+  font-size: 0.8rem;
+  margin: 0.25rem 0 0;
+}
+
 .submit-panel {
   margin-top: 1rem;
   display: flex;

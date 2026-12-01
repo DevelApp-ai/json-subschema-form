@@ -12,6 +12,26 @@ function labelText(node: RenderObjectProps["node"]): string {
   return node.label ?? node.pointer;
 }
 
+/** UISchema extras for field nodes (all optional, all render-only). */
+interface FieldUi {
+  placeholder?: string;
+  help?: string;
+  classNames?: string;
+}
+
+function fieldUi(node: RenderObjectProps["node"]): FieldUi {
+  return node.ui.kind === "field" ? node.ui : {};
+}
+
+/** Merges the adapter class with UISchema classNames. */
+function fieldClass(base: string, ui: FieldUi): string {
+  return ui.classNames === undefined ? base : `${base} ${ui.classNames}`;
+}
+
+function helpNode(ui: FieldUi): ReactNode {
+  return ui.help === undefined ? null : createElement("p", { className: "jsf-help" }, ui.help);
+}
+
 function errorsList(errors: RenderObjectProps["errors"]): ReactNode[] {
   if (errors.length === 0) return [];
   return [
@@ -29,41 +49,49 @@ function errorsList(errors: RenderObjectProps["errors"]): ReactNode[] {
   ];
 }
 
-export const TextField: RenderObject = ({ node, value, errors, onChange }) =>
-  createElement(
+export const TextField: RenderObject = ({ node, value, errors, onChange }) => {
+  const ui = fieldUi(node);
+  return createElement(
     "label",
-    { className: "jsf-field" },
+    { className: fieldClass("jsf-field", ui) },
     createElement("span", { className: "jsf-label" }, labelText(node) + (node.required ? " *" : "")),
     createElement("input", {
       className: "jsf-input",
       type: "text",
+      placeholder: ui.placeholder,
       value: typeof value === "string" ? value : "",
       onChange: (event) => onChange((event.target as HTMLInputElement).value),
     }),
+    helpNode(ui),
     ...errorsList(errors),
   );
+};
 
-export const NumberField: RenderObject = ({ node, value, errors, onChange }) =>
-  createElement(
+export const NumberField: RenderObject = ({ node, value, errors, onChange }) => {
+  const ui = fieldUi(node);
+  return createElement(
     "label",
-    { className: "jsf-field" },
+    { className: fieldClass("jsf-field", ui) },
     createElement("span", { className: "jsf-label" }, labelText(node) + (node.required ? " *" : "")),
     createElement("input", {
       className: "jsf-input",
       type: "number",
+      placeholder: ui.placeholder,
       value: typeof value === "number" ? String(value) : "",
       onChange: (event) => {
         const raw = (event.target as HTMLInputElement).value;
         onChange(raw === "" ? undefined : Number(raw));
       },
     }),
+    helpNode(ui),
     ...errorsList(errors),
   );
+};
 
 export const CheckboxField: RenderObject = ({ node, value, errors, onChange }) =>
   createElement(
     "label",
-    { className: "jsf-field jsf-field-boolean" },
+    { className: fieldClass("jsf-field jsf-field-boolean", fieldUi(node)) },
     createElement("input", {
       className: "jsf-input",
       type: "checkbox",
@@ -76,9 +104,10 @@ export const CheckboxField: RenderObject = ({ node, value, errors, onChange }) =
 
 export const SelectField: RenderObject = ({ node, value, errors, onChange }) => {
   const options = Array.isArray(node.schema.enum) ? (node.schema.enum as unknown[]) : [];
+  const ui = fieldUi(node);
   return createElement(
     "label",
-    { className: "jsf-field" },
+    { className: fieldClass("jsf-field", ui) },
     createElement("span", { className: "jsf-label" }, labelText(node) + (node.required ? " *" : "")),
     createElement(
       "select",
@@ -92,6 +121,7 @@ export const SelectField: RenderObject = ({ node, value, errors, onChange }) => 
         createElement("option", { key: String(option), value: String(option) }, String(option)),
       ),
     ),
+    helpNode(ui),
     ...errorsList(errors),
   );
 };
@@ -99,7 +129,7 @@ export const SelectField: RenderObject = ({ node, value, errors, onChange }) => 
 export const GroupField: RenderObject = ({ node, children, errors }) =>
   createElement(
     "fieldset",
-    { className: "jsf-group" },
+    { className: fieldClass("jsf-group", node.ui) },
     node.label !== undefined
       ? createElement("legend", { className: "jsf-legend" }, node.label)
       : null,
@@ -110,7 +140,7 @@ export const GroupField: RenderObject = ({ node, children, errors }) =>
 export const OptionsField: RenderObject = ({ node, children, errors }) =>
   createElement(
     "fieldset",
-    { className: "jsf-options" },
+    { className: fieldClass("jsf-options", node.ui) },
     node.label !== undefined
       ? createElement("legend", { className: "jsf-legend" }, node.label)
       : null,
@@ -150,7 +180,7 @@ export const ArrayField: RenderObject = ({ node, value, errors, onChange, render
   const items = Array.isArray(value) ? (value as unknown[]) : [];
   return createElement(
     "fieldset",
-    { className: "jsf-array" },
+    { className: fieldClass("jsf-array", node.ui) },
     node.label !== undefined
       ? createElement("legend", { className: "jsf-legend" }, `${node.label} (${items.length})`)
       : null,

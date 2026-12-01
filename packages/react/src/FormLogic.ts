@@ -11,7 +11,7 @@ import type { PartialRenderObjectRegistry, RenderObjectRegistry } from "./types.
 export interface FormLogicProps {
   schema: JsonSchema;
   initialData?: unknown;
-  /** Accepted by the engine; override semantics are the widget registry below. */
+  /** Pointer-keyed, render-only UISchema rules; see UiRule in the core. */
   uiSchema?: Record<string, unknown>;
   /** Override or extend the default RenderObjects (D0 decision #1, resolved in M3). */
   widgets?: PartialRenderObjectRegistry;

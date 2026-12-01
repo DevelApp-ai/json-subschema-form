@@ -20,9 +20,10 @@ import {
 
 export interface CreateEngineOptions {
   /**
-   * Custom UISchema overrides. The format is deliberately not consumed yet:
-   * override semantics are defined together with the adapters in M3
-   * (D0 decision #1 in ARCHITECTURE.md).
+   * UISchema: node id (JSON Pointer, `pointer#i` for option branches, "" for
+   * the root) to render-only rule. Applied at split time by the core, so
+   * every adapter (and the C# port) sees identical UINodes. Never affects
+   * validation, data, or submit. See UiRule for the rule vocabulary.
    */
   uiSchema?: Record<string, unknown>;
   /** Custom validation backend. Defaults to the built-in subset validator. */
@@ -40,7 +41,7 @@ export function createFormEngine(
   initialData: unknown = {},
   options: CreateEngineOptions = {},
 ): FormEngine {
-  const tree: SubschemaNode = splitRoot(schema);
+  const tree: SubschemaNode = splitRoot(schema, options.uiSchema);
   const deps: ValidationDeps = { validator: options.validator ?? createBuiltInValidator() };
   let data: unknown = initialData;
   const listeners = new Set<(event: EngineEvent) => void>();

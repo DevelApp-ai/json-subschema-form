@@ -13,12 +13,20 @@ export const SubFormLogic = memo(function SubFormLogic({ nodeId }: { nodeId: str
   const { widgets } = useFormContext();
   const { node, value, errors, onChange } = useNodeData(nodeId);
 
+  // UISchema `hidden`: render-only. The node keeps validating and its data
+  // keeps flowing through the engine; only the rendering is skipped.
+  if (node.ui.hidden === true) return null;
+
   if (node.kind === "options") {
-    const children = (node.options ?? []).map((option) =>
+    const visible = (node.options ?? []).filter((option) => option.ui.hidden !== true);
+    const children = visible.map((option) =>
       createElement(SubFormLogic, { key: option.id, nodeId: option.id }),
     );
+    // The widget maps node.options against children by index, so it receives
+    // a read-only view without the hidden branches.
+    const visibleNode = visible.length === (node.options ?? []).length ? node : { ...node, options: visible };
     const widget = widgets.options ?? widgets.group;
-    return createElement(widget, { node, value, errors, onChange, children });
+    return createElement(widget, { node: visibleNode, value, errors, onChange, children });
   }
 
   if (node.kind === "array") {
@@ -51,9 +59,9 @@ export const SubFormLogic = memo(function SubFormLogic({ nodeId }: { nodeId: str
   }
 
   if (node.kind === "object") {
-    const children = node.children.map((child) =>
-      createElement(SubFormLogic, { key: child.id, nodeId: child.id }),
-    );
+    const children = node.children
+      .filter((child) => child.ui.hidden !== true)
+      .map((child) => createElement(SubFormLogic, { key: child.id, nodeId: child.id }));
     return createElement(widgets.group, { node, value, errors, onChange, children });
   }
 

@@ -1,0 +1,39 @@
+{
+  "name": "ui-order-hidden",
+  "description": "UISchema order and hidden: zip moves before the unweighted fields (stable sort), countryCode is hidden but still required and still blocks submit.",
+  "schema": {
+    "type": "object",
+    "title": "Address",
+    "properties": {
+      "street": { "type": "string", "title": "Street" },
+      "city": { "type": "string", "title": "City" },
+      "zip": { "type": "string", "title": "Zip" },
+      "countryCode": { "type": "string", "title": "Country code" }
+    },
+    "required": ["countryCode"]
+  },
+  "uiSchema": {
+    "/zip": { "order": -1 },
+    "/countryCode": { "hidden": true }
+  },
+  "initialData": {},
+  "steps": [{ "change": "/street", "value": "Main Street 1" }],
+  "expect": {
+    "tree": {
+      "id": "",
+      "pointer": "",
+      "kind": "object",
+      "required": false,
+      "label": "Address",
+      "children": [
+        { "id": "/zip", "pointer": "/zip", "kind": "string", "required": false, "label": "Zip", "widget": "text" },
+        { "id": "/street", "pointer": "/street", "kind": "string", "required": false, "label": "Street", "widget": "text" },
+        { "id": "/city", "pointer": "/city", "kind": "string", "required": false, "label": "City", "widget": "text" },
+        { "id": "/countryCode", "pointer": "/countryCode", "kind": "string", "required": true, "label": "Country code", "widget": "text", "hidden": true }
+      ]
+    },
+    "stepErrors": [[{ "pointer": "/countryCode", "nodeId": "/countryCode", "keyword": "required", "scope": "local" }]],
+    "dataAfter": { "street": "Main Street 1" },
+    "submitResult": { "ok": false }
+  }
+}
