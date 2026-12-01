@@ -32,7 +32,11 @@ export interface Fixture {
   name: string;
   description?: string;
   schema: Record<string, unknown>;
-  /** Accepted but not consumed in M1; override semantics land with the adapters (M3). */
+  /**
+   * UISchema rules applied at split time: node id (JSON Pointer, `pointer#i`
+   * for option branches) to render-only rule (widget, label, hidden, order,
+   * placeholder, help, classNames). Never affects validation or submit.
+   */
   uiSchema?: Record<string, unknown> | null;
   initialData?: unknown;
   steps?: FixtureStep[];

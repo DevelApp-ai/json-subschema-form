@@ -1,6 +1,8 @@
 export type {
   JsonSchema,
   UINode,
+  UiRule,
+  UiSchema,
   SubschemaNode,
   ValidationError,
   SubmitResult,
@@ -8,6 +10,7 @@ export type {
   FormEngine,
 } from "./types.ts";
 export { splitRoot } from "./splitter.ts";
+export { coerceUiRule } from "./uischema.ts";
 export { createFormEngine, type CreateEngineOptions } from "./engine.ts";
 export { createRefResolver, RefResolutionError, type RefResolver } from "./refresolver.ts";
 export {

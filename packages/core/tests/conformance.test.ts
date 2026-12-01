@@ -39,7 +39,9 @@ describe("splitter conformance fixtures", () => {
 
   for (const fixture of fixtures) {
     it(fixture.name, () => {
-      const engine = createFormEngine(fixture.schema as JsonSchema, fixture.initialData);
+      const engine = createFormEngine(fixture.schema as JsonSchema, fixture.initialData, {
+        uiSchema: fixture.uiSchema ?? undefined,
+      });
       assert.deepStrictEqual(
         projectTree(engine.getTree()),
         fixture.expect.tree,

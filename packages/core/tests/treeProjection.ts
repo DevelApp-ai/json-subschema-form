@@ -12,6 +12,11 @@ export interface TreeProjection {
   required: boolean;
   label?: string;
   widget?: string;
+  /** UISchema extras, present only when a rule set them. */
+  hidden?: boolean;
+  placeholder?: string;
+  help?: string;
+  classNames?: string;
   carries?: string[];
   children?: TreeProjection[];
   options?: TreeProjection[];
@@ -28,7 +33,13 @@ export function projectTree(node: SubschemaNode): TreeProjection {
     required: node.required,
   };
   if (node.label !== undefined) projection.label = node.label;
-  if (node.ui.kind === "field") projection.widget = node.ui.widget;
+  if (node.ui.hidden === true) projection.hidden = true;
+  if (node.ui.classNames !== undefined) projection.classNames = node.ui.classNames;
+  if (node.ui.kind === "field") {
+    projection.widget = node.ui.widget;
+    if (node.ui.placeholder !== undefined) projection.placeholder = node.ui.placeholder;
+    if (node.ui.help !== undefined) projection.help = node.ui.help;
+  }
   const carries = CARRIES.filter((keyword) => keyword in (node.schema as Record<string, unknown>));
   if (carries.length > 0) projection.carries = carries;
   if (node.children.length > 0) projection.children = node.children.map(projectTree);

@@ -46,11 +46,48 @@ export interface JsonSchema {
   [keyword: string]: unknown;
 }
 
-/** Normalized UI node produced by the default UISchema generator. */
+/**
+ * One UISchema rule. A UiSchema maps node ids to rules; a node's id is its
+ * JSON Pointer ("" for the root), plus a `#i` suffix for anyOf/oneOf branches.
+ * UISchema is render-only: it never changes validation, data, or submit.
+ */
+export interface UiRule {
+  /** Field widget name, resolved against the adapter's widget registry. */
+  widget?: string;
+  /** Replaces the label text on the node and its UINode. */
+  label?: string;
+  /** Omits the node from rendering; data and validation are unchanged. */
+  hidden?: boolean;
+  /** Stable sort weight among group siblings; default 0. */
+  order?: number;
+  /** Input placeholder (text and number widgets). */
+  placeholder?: string;
+  /** Helper text rendered under the field. */
+  help?: string;
+  /** Extra class names for the widget's root element. */
+  classNames?: string;
+}
+
+/** UISchema: node id -> render rule. Raw JSON, so entries are coerced, not trusted. */
+export type UiSchema = Record<string, UiRule>;
+
+/**
+ * Normalized UI node produced by the default UISchema generator, then
+ * refined by UISchema rules. Optional keys are only present when a rule
+ * set them, so schema-generated trees stay byte-identical without rules.
+ */
 export type UINode =
-  | { kind: "field"; label: string; widget: string }
-  | { kind: "group"; label?: string; children: UINode[] }
-  | { kind: "options"; label?: string; options: UINode[] };
+  | {
+      kind: "field";
+      label: string;
+      widget: string;
+      hidden?: boolean;
+      placeholder?: string;
+      help?: string;
+      classNames?: string;
+    }
+  | { kind: "group"; label?: string; children: UINode[]; hidden?: boolean; classNames?: string }
+  | { kind: "options"; label?: string; options: UINode[]; hidden?: boolean; classNames?: string };
 
 /**
  * A self-contained subschema at a known location in the data document.
