@@ -29,5 +29,7 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 8.0.x
-      # C# core port: unit tests + the shared fixture conformance suite
+      # Blazor WASM demo builds against the component library
+      - run: dotnet build dotnet/apps/demo-blazor -c Release
+      # C# core + Blazor adapter: unit tests, the shared fixture conformance suite, and bUnit render tests
       - run: dotnet test dotnet/JsonSubschemaForm.sln -c Release

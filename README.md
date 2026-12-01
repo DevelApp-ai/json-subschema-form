@@ -7,3 +7,5 @@ One form engine, many frontends: the schema splitting, validation, data ownershi
 See [ARCHITECTURE.md](./ARCHITECTURE.md) for the full design: layered architecture, engine contract, splitter rules, fixture format, and delivery milestones M1-M6. The delivery plan is tracked as a parent issue with one sub-issue per milestone.
 
 Live demo (fixture scenarios plus the UISchema showcase, built from [apps/demo-react](./apps/demo-react)): https://develapp-ai.github.io/json-subschema-form/
+
+The C# side lives under [dotnet/](./dotnet): a native port of the core engine, a Blazor component library ([JsfForm](./dotnet/src/JsonSubschemaForm.Blazor) mirroring the React adapter), a bUnit suite rendering the same fixtures through the real components, and a Blazor WebAssembly demo ([dotnet/apps/demo-blazor](./dotnet/apps/demo-blazor)) with the same five scenarios.

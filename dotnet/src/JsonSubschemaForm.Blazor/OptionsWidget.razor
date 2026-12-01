@@ -1,0 +1,25 @@
+@using JsonSubschemaForm.Core
+<fieldset class="@WidgetMarkup.FieldClass("jsf-options", Props.Node.Ui)">
+    @if (Props.Node.Label is not null)
+    {
+        <legend class="jsf-legend">@Props.Node.Label</legend>
+    }
+    <p class="jsf-hint">Fill in the branch that applies.</p>
+    @if (Props.Options is { } branches)
+    {
+        @for (var i = 0; i < branches.Count; i++)
+        {
+            var index = i;
+            <div class="jsf-branch" @key="branches[index].Id">
+                <h4 class="jsf-branch-title">@(branches[index].Label ?? $"Option {index + 1}")</h4>
+                @Props.RenderIndexed?.Invoke(index)
+            </div>
+        }
+    }
+    <ErrorList Errors="Props.Errors" />
+</fieldset>
+
+@code {
+    [Parameter]
+    public WidgetProps Props { get; set; } = null!;
+}

@@ -57,6 +57,19 @@ internal sealed class FormEngine : IFormEngine
 
     public JsonNode? Peek() => _data;
 
+    public void Unset(string pointer)
+    {
+        // The TS core stores undefined (absent); JsonNode cannot, so removal
+        // is explicit. See the M6 decisions in ARCHITECTURE.md.
+        _data = Pointer.RemovePointer(_data, pointer);
+        Emit(new EngineEvent.NodeChanged(pointer));
+        var owner = Validation.FindOwner(_tree, pointer);
+        if (owner is not null)
+        {
+            ValidateNode(owner.Id);
+        }
+    }
+
     public void Change(string pointer, JsonNode? value)
     {
         _data = Pointer.SetPointer(_data, pointer, value?.DeepClone());

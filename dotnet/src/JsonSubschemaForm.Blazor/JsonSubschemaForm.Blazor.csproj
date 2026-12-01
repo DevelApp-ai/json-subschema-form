@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>12</LangVersion>
+    <RootNamespace>JsonSubschemaForm.Blazor</RootNamespace>
+    <Description>Blazor adapter for the json-subschema-form core: JsfForm, JsfNode, and the default widget components, mirroring the React adapter's contract.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Package instead of FrameworkReference: a Razor class library consumed
+         by Blazor WebAssembly apps cannot carry the ASP.NET Core framework
+         reference (no browser-wasm runtime pack exists). -->
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="8.0.34" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\JsonSubschemaForm.Core\JsonSubschemaForm.Core.csproj" />
+  </ItemGroup>
+
+</Project>

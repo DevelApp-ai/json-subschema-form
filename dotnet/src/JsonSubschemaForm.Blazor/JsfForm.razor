@@ -1,0 +1,57 @@
+@using System.Text.Json.Nodes
+@using JsonSubschemaForm.Core
+<CascadingValue TValue="FormLogicContext" Value="_context">
+    <JsfNode NodeId="@_context.Engine.GetTree().Id" />
+    @ChildContent
+</CascadingValue>
+
+@code {
+    /// <summary>Form schema (JSON Schema object). Change the instance identity to rebuild the engine.</summary>
+    [Parameter, EditorRequired]
+    public JsonObject Schema { get; set; } = null!;
+
+    /// <summary>Initial data document; the engine clones it at the boundary.</summary>
+    [Parameter]
+    public JsonNode? InitialData { get; set; }
+
+    /// <summary>Pointer-keyed, render-only UISchema rules; see UiRule in the core.</summary>
+    [Parameter]
+    public JsonObject? UiSchema { get; set; }
+
+    /// <summary>Override or extend the default widgets (widget name to component type).</summary>
+    [Parameter]
+    public IDictionary<string, Type>? Widgets { get; set; }
+
+    /// <summary>Rendered after the form tree, e.g. a submit panel using the cascading context.</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    private FormLogicContext? _context;
+
+    /// <summary>
+    /// The Blazor port of FormLogic: creates the engine (single source of
+    /// truth), exposes it plus the node stores and widget registry through
+    /// the cascading context, and renders the subschema tree. Mirrors the
+    /// React adapter's useMemo: the context is rebuilt only when the identity
+    /// of schema/initialData/uiSchema/widgets changes.
+    /// </summary>
+    protected override void OnParametersSet()
+    {
+        if (_context is null
+            || !ReferenceEquals(_context.Schema, Schema)
+            || !ReferenceEquals(_context.InitialData, InitialData)
+            || !ReferenceEquals(_context.UiSchema, UiSchema)
+            || !ReferenceEquals(_context.WidgetOverrides, Widgets))
+        {
+            var engine = FormEngineFactory.Create(Schema, InitialData, new CreateEngineOptions { UiSchema = UiSchema });
+            _context = new FormLogicContext(
+                engine,
+                new NodeStoreFactory(engine),
+                WidgetRegistry.Merge(Widgets),
+                Schema,
+                InitialData,
+                UiSchema,
+                Widgets);
+        }
+    }
+}

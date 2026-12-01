@@ -146,6 +146,14 @@ public interface IFormEngine
 
     void Change(string pointer, JsonNode? value);
 
+    /// <summary>
+    /// Makes the location at a pointer absent (the TypeScript core stores
+    /// undefined). Use for cleared fields: required/type checks treat an
+    /// absent location as missing, unlike a JSON null. Validates the owning
+    /// node exactly like <see cref="Change"/>.
+    /// </summary>
+    void Unset(string pointer);
+
     IDisposable Subscribe(Action<EngineEvent> listener);
 
     /// <summary>Validates one node's subschema against its slice and updates its error entry.</summary>

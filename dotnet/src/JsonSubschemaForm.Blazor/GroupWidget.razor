@@ -1,0 +1,14 @@
+@using JsonSubschemaForm.Core
+<fieldset class="@WidgetMarkup.FieldClass("jsf-group", Props.Node.Ui)">
+    @if (Props.Node.Label is not null)
+    {
+        <legend class="jsf-legend">@Props.Node.Label</legend>
+    }
+    @Props.ChildContent
+    <ErrorList Errors="Props.Errors" />
+</fieldset>
+
+@code {
+    [Parameter]
+    public WidgetProps Props { get; set; } = null!;
+}

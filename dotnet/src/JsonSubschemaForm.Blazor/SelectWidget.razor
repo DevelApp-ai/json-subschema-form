@@ -1,0 +1,42 @@
+@using JsonSubschemaForm.Core
+@using System.Text.Json.Nodes
+<label class="@WidgetMarkup.FieldClass("jsf-field", Props.FieldUi)">
+    <span class="jsf-label">@WidgetMarkup.LabelText(Props.Node)@WidgetMarkup.RequiredSuffix(Props.Node)</span>
+    <select class="jsf-input" value="@TextValue" @onchange="OnSelected">
+        <option value=""></option>
+        @foreach (var option in EnumOptions)
+        {
+            <option value="@option">@option</option>
+        }
+    </select>
+    @if (Props.FieldUi.Help is { } help)
+    {
+        <p class="jsf-help">@help</p>
+    }
+    <ErrorList Errors="Props.Errors" />
+</label>
+
+@code {
+    [Parameter]
+    public WidgetProps Props { get; set; } = null!;
+
+    private string TextValue => Json.TryGetString(Props.Value, out var text) ? text : "";
+
+    /// <summary>Enum options as strings, mirroring the React String(option) fallback.</summary>
+    private List<string> EnumOptions
+    {
+        get
+        {
+            if (Props.Node.Schema["enum"] is not JsonArray values)
+            {
+                return new List<string>();
+            }
+            return values.Select(v => Json.TryGetString(v, out var text) ? text : v?.ToJsonString() ?? string.Empty).ToList();
+        }
+    }
+
+    private void OnSelected(ChangeEventArgs e)
+    {
+        Props.OnChange(JsonValue.Create(e.Value as string ?? string.Empty));
+    }
+}

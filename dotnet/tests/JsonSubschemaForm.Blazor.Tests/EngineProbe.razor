@@ -1,0 +1,7 @@
+@using JsonSubschemaForm.Blazor
+<div class="engine-probe">@Context.Engine.GetTree().Id</div>
+
+@code {
+    [CascadingParameter]
+    public FormLogicContext Context { get; set; } = null!;
+}

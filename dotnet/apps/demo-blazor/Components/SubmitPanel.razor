@@ -1,0 +1,35 @@
+@using System.Text.Json
+@using JsonSubschemaForm.Blazor
+@using JsonSubschemaForm.Core
+
+<div class="submit-panel">
+    <button type="button" @onclick="Submit">Submit</button>
+    @if (_result is not null)
+    {
+        <pre class="result @(_result.Ok ? "result-ok" : "result-error")">@Serialize(_result)</pre>
+    }
+</div>
+
+@code {
+    [CascadingParameter]
+    public FormLogicContext Context { get; set; } = null!;
+
+    private SubmitResult? _result;
+
+    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+
+    private void Submit()
+    {
+        _result = Context.Engine.Submit();
+    }
+
+    private static string Serialize(SubmitResult result)
+    {
+        return JsonSerializer.Serialize(new
+        {
+            ok = result.Ok,
+            errors = result.Errors.Select(e => new { e.Pointer, e.Keyword, e.Scope, e.Message }),
+            data = result.Data,
+        }, JsonOptions);
+    }
+}
