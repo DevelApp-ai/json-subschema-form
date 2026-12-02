@@ -105,6 +105,30 @@ const collectionSchema = {
   },
 };
 
+/** M13: widget vocabulary scenario (fixture 019 shape). */
+const eventSchema = {
+  type: "object",
+  title: "Event",
+  properties: {
+    title: { type: "string", title: "Title" },
+    description: { type: "string", format: "textarea", title: "Description" },
+    day: { type: "string", format: "date", title: "Day" },
+    startsAt: { type: "string", format: "date-time", title: "Starts at" },
+    at: { type: "string", format: "time", title: "At" },
+    contact: { type: "string", format: "email", title: "Contact" },
+    website: { type: "string", format: "uri", title: "Website" },
+    passcode: { type: "string", format: "password", title: "Passcode" },
+    priority: { type: "integer", minimum: 0, maximum: 10, title: "Priority" },
+    tier: { enum: ["free", "pro"], title: "Tier" },
+  },
+  required: ["title", "contact"],
+};
+
+const eventUiSchema = {
+  "/priority": { widget: "range", help: "0 to 10, from the schema bounds." },
+  "/tier": { widget: "radio" },
+};
+
 const scenarios = [
   {
     title: "001 flat object",
@@ -147,6 +171,14 @@ const scenarios = [
       "Add, remove, and reorder items through the M7 engine operations; the minItems rule surfaces live on scores.",
     schema: collectionSchema,
     initialData: { tags: ["x"], scores: [1, 2] },
+  },
+  {
+    title: "019 widget vocabulary",
+    description:
+      "Format-derived widgets (textarea, date, datetime, time, email, url, password) plus radio and range UISchema overrides.",
+    schema: eventSchema,
+    uiSchema: eventUiSchema,
+    initialData: { title: "Kickoff" },
   },
 ];
 

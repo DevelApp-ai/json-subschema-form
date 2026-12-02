@@ -100,3 +100,27 @@ export const collectionSchema: JsonSchema = {
     scores: { type: "array", items: { type: "integer", title: "Score" }, minItems: 2 },
   },
 };
+
+/** M13: widget vocabulary scenario (fixture 019 shape): format-derived widget defaults plus radio/range UISchema overrides. */
+export const eventSchema: JsonSchema = {
+  type: "object",
+  title: "Event",
+  properties: {
+    title: { type: "string", title: "Title" },
+    description: { type: "string", format: "textarea", title: "Description" },
+    day: { type: "string", format: "date", title: "Day" },
+    startsAt: { type: "string", format: "date-time", title: "Starts at" },
+    at: { type: "string", format: "time", title: "At" },
+    contact: { type: "string", format: "email", title: "Contact" },
+    website: { type: "string", format: "uri", title: "Website" },
+    passcode: { type: "string", format: "password", title: "Passcode" },
+    priority: { type: "integer", minimum: 0, maximum: 10, title: "Priority" },
+    tier: { enum: ["free", "pro"], title: "Tier" },
+  },
+  required: ["title", "contact"],
+};
+
+export const eventUiSchema = {
+  "/priority": { widget: "range", help: "0 to 10, from the schema bounds." },
+  "/tier": { widget: "radio" },
+};

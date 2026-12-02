@@ -8,6 +8,8 @@ import {
   addressUiSchema,
   checkoutSchema,
   collectionSchema,
+  eventSchema,
+  eventUiSchema,
   personSchema,
   profileSchema,
   profileUiSchema,
@@ -101,6 +103,14 @@ export class RootComponent {
         "Add, remove, and reorder items through the M7 engine operations; the minItems rule surfaces live on scores.",
       schema: collectionSchema,
       initialData: { tags: ["x"], scores: [1, 2] },
+    },
+    {
+      title: "019 widget vocabulary",
+      description:
+        "Format-derived widgets (textarea, date, datetime, time, email, url, password) plus radio and range UISchema overrides.",
+      schema: eventSchema,
+      uiSchema: eventUiSchema,
+      initialData: { title: "Kickoff" },
     },
   ];
 }

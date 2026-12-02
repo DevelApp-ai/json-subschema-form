@@ -109,6 +109,50 @@ public static class Schemas
     public static JsonObject AddressData { get; } = Parse("""{ "countryCode": "DK" }""");
 
     /// <summary>Stable empty document so JsfForm's identity memoization holds across renders.</summary>
+    public static JsonObject Collection { get; } = Parse("""
+        {
+          "type": "object",
+          "title": "Collection",
+          "required": [ "tags" ],
+          "properties": {
+            "tags": { "type": "array", "items": { "type": "string", "title": "Tag" } },
+            "scores": { "type": "array", "items": { "type": "integer", "title": "Score" }, "minItems": 2 }
+          }
+        }
+        """);
+
+    public static JsonObject CollectionData { get; } = Parse("""{ "tags": [ "x" ], "scores": [ 1, 2 ] }""");
+
+    /// <summary>M13: format-derived widget defaults plus radio/range UISchema overrides (fixture 019 shape).</summary>
+    public static JsonObject Event { get; } = Parse("""
+        {
+          "type": "object",
+          "title": "Event",
+          "properties": {
+            "title": { "type": "string", "title": "Title" },
+            "description": { "type": "string", "format": "textarea", "title": "Description" },
+            "day": { "type": "string", "format": "date", "title": "Day" },
+            "startsAt": { "type": "string", "format": "date-time", "title": "Starts at" },
+            "at": { "type": "string", "format": "time", "title": "At" },
+            "contact": { "type": "string", "format": "email", "title": "Contact" },
+            "website": { "type": "string", "format": "uri", "title": "Website" },
+            "passcode": { "type": "string", "format": "password", "title": "Passcode" },
+            "priority": { "type": "integer", "minimum": 0, "maximum": 10, "title": "Priority" },
+            "tier": { "enum": [ "free", "pro" ], "title": "Tier" }
+          },
+          "required": [ "title", "contact" ]
+        }
+        """);
+
+    public static JsonObject EventUi { get; } = Parse("""
+        {
+          "/priority": { "widget": "range", "help": "0 to 10, from the schema bounds." },
+          "/tier": { "widget": "radio" }
+        }
+        """);
+
+    public static JsonObject EventData { get; } = Parse("""{ "title": "Kickoff" }""");
+
     public static JsonObject Empty { get; } = new();
 
     private static JsonObject Parse(string json)
