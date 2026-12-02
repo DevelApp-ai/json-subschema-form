@@ -3,11 +3,11 @@
  * Solid dist build (M15). tsc cannot transform Solid's JSX (that is a
  * babel-preset-solid compile step), so the build is:
  *   1. copy src/ to .build/ and strip .ts/.tsx import extensions (babel has
- *      no rewriteImportExtensions),
+ *      no rewriteRelativeImportExtensions),
  *   2. babel-compile .build/ (preset-solid + preset-typescript) into dist/,
  *   3. append .js to relative imports in dist/ so plain Node ESM resolves them,
  *   4. emit declarations from the original sources with tsc
- *      (emitDeclarationOnly + rewriteImportExtensions).
+ *      (emitDeclarationOnly + rewriteRelativeImportExtensions).
  */
 import { cpSync, existsSync, rmSync } from "node:fs";
 import { spawnSync } from "node:child_process";
