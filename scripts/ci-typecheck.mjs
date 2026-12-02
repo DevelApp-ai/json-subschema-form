@@ -41,4 +41,18 @@ for (const line of output.split("\n")) {
     // Not JSON; ignore.
   }
 }
+// Fallback: the step failed but nothing matched the known formats (a crashed
+// tool or an unexpected output shape). Surface the most informative lines as
+// generic annotations so the failure is visible without raw log access.
+if (emitted === 0 && (run.status ?? 1) !== 0) {
+  const lines = output
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0 && !/^\s*(>|npm warn)/.test(line));
+  const interesting = lines.filter((line) => /error/i.test(line)).slice(-8);
+  const chosen = interesting.length > 0 ? interesting : lines.slice(-8);
+  for (const line of chosen) {
+    console.log(`::error::${line.slice(0, 700).replace(/\|/g, "\\|")}`);
+  }
+}
 process.exit(run.status ?? 0);
