@@ -123,6 +123,36 @@ function defaultWidget(schema: JsonSchema, kind: string): string {
     case "integer":
     case "number":
       return "number";
+    case "string":
+      return stringWidget(schema);
+    default:
+      return "text";
+  }
+}
+
+/**
+ * Format-driven string widgets (M13): the standard formats date, date-time,
+ * time, email, and uri map to typed inputs; password and textarea are
+ * library conventions for secret and multiline strings. Unknown or absent
+ * formats stay text, and enum still wins before this (via defaultWidget).
+ */
+function stringWidget(schema: JsonSchema): string {
+  const format = typeof schema.format === "string" ? schema.format : "";
+  switch (format) {
+    case "date":
+      return "date";
+    case "date-time":
+      return "datetime";
+    case "time":
+      return "time";
+    case "email":
+      return "email";
+    case "uri":
+      return "url";
+    case "password":
+      return "password";
+    case "textarea":
+      return "textarea";
     default:
       return "text";
   }

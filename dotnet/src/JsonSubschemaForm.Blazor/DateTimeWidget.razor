@@ -1,0 +1,23 @@
+@using JsonSubschemaForm.Core
+@using System.Text.Json.Nodes
+<label class="@WidgetMarkup.FieldClass("jsf-field", Props.FieldUi)">
+    <span class="jsf-label">@WidgetMarkup.LabelText(Props.Node)@WidgetMarkup.RequiredSuffix(Props.Node)</span>
+    <input class="jsf-input" type="datetime-local" placeholder="@Props.FieldUi.Placeholder" value="@TextValue" @onchange="OnTextChanged" />
+    @if (Props.FieldUi.Help is { } help)
+    {
+        <p class="jsf-help">@help</p>
+    }
+    <ErrorList Errors="Props.Errors" />
+</label>
+
+@code {
+    [Parameter]
+    public WidgetProps Props { get; set; } = null!;
+
+    private string TextValue => Json.TryGetString(Props.Value, out var text) ? text : "";
+
+    private void OnTextChanged(ChangeEventArgs e)
+    {
+        Props.OnChange(JsonValue.Create(e.Value as string ?? string.Empty));
+    }
+}

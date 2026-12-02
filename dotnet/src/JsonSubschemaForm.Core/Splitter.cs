@@ -235,11 +235,39 @@ public static class Splitter
         {
             return "select";
         }
+        if (kind == "string")
+        {
+            return StringWidget(schema);
+        }
         return kind switch
         {
             "boolean" => "checkbox",
             "integer" => "number",
             "number" => "number",
+            _ => "text",
+        };
+    }
+
+    /// <summary>
+    /// Format-driven string widgets (M13), port of the TS stringWidget: the
+    /// standard formats date, date-time, time, email, and uri map to typed
+    /// inputs; password and textarea are library conventions. Unknown or
+    /// absent formats stay text.
+    /// </summary>
+    private static string StringWidget(JsonObject schema)
+    {
+        var format = schema.TryGetPropertyValue("format", out var formatNode) && formatNode is JsonValue v && v.TryGetValue<string>(out var text)
+            ? text
+            : "";
+        return format switch
+        {
+            "date" => "date",
+            "date-time" => "datetime",
+            "time" => "time",
+            "email" => "email",
+            "uri" => "url",
+            "password" => "password",
+            "textarea" => "textarea",
             _ => "text",
         };
     }

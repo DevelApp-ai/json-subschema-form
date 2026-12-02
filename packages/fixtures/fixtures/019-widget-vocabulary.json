@@ -1,0 +1,58 @@
+{
+  "name": "widget-vocabulary",
+  "description": "M13: format-derived default widgets (date, date-time, time, email, uri, password, textarea) for strings, enum still defaulting to select, and UISchema radio/range overrides. Validation ignores format; rendering-only widget choice.",
+  "schema": {
+    "type": "object",
+    "title": "Event",
+    "properties": {
+      "title": { "type": "string", "title": "Title" },
+      "description": { "type": "string", "format": "textarea", "title": "Description" },
+      "day": { "type": "string", "format": "date", "title": "Day" },
+      "startsAt": { "type": "string", "format": "date-time", "title": "Starts at" },
+      "at": { "type": "string", "format": "time", "title": "At" },
+      "contact": { "type": "string", "format": "email", "title": "Contact" },
+      "website": { "type": "string", "format": "uri", "title": "Website" },
+      "passcode": { "type": "string", "format": "password", "title": "Passcode" },
+      "priority": { "type": "integer", "minimum": 0, "maximum": 10, "title": "Priority" },
+      "tier": { "enum": ["free", "pro"], "title": "Tier" },
+      "kind": { "enum": ["talk", "workshop"], "title": "Kind" },
+      "unknownFormat": { "type": "string", "format": "iban", "title": "Unknown format" }
+    },
+    "required": ["title", "contact"]
+  },
+  "uiSchema": {
+    "/priority": { "widget": "range", "help": "Slider between the schema bounds." },
+    "/tier": { "widget": "radio" }
+  },
+  "initialData": { "title": "Kickoff" },
+  "steps": [
+    { "change": "/contact", "value": "lars@example.com" },
+    { "change": "/priority", "value": 7 }
+  ],
+  "expect": {
+    "tree": {
+      "id": "",
+      "pointer": "",
+      "kind": "object",
+      "required": false,
+      "label": "Event",
+      "children": [
+        { "id": "/title", "pointer": "/title", "kind": "string", "required": true, "label": "Title", "widget": "text" },
+        { "id": "/description", "pointer": "/description", "kind": "string", "required": false, "label": "Description", "widget": "textarea" },
+        { "id": "/day", "pointer": "/day", "kind": "string", "required": false, "label": "Day", "widget": "date" },
+        { "id": "/startsAt", "pointer": "/startsAt", "kind": "string", "required": false, "label": "Starts at", "widget": "datetime" },
+        { "id": "/at", "pointer": "/at", "kind": "string", "required": false, "label": "At", "widget": "time" },
+        { "id": "/contact", "pointer": "/contact", "kind": "string", "required": true, "label": "Contact", "widget": "email" },
+        { "id": "/website", "pointer": "/website", "kind": "string", "required": false, "label": "Website", "widget": "url" },
+        { "id": "/passcode", "pointer": "/passcode", "kind": "string", "required": false, "label": "Passcode", "widget": "password" },
+        { "id": "/priority", "pointer": "/priority", "kind": "integer", "required": false, "label": "Priority", "widget": "range", "help": "Slider between the schema bounds." },
+        { "id": "/tier", "pointer": "/tier", "kind": "any", "required": false, "label": "Tier", "widget": "radio" },
+        { "id": "/kind", "pointer": "/kind", "kind": "any", "required": false, "label": "Kind", "widget": "select" },
+        { "id": "/unknownFormat", "pointer": "/unknownFormat", "kind": "string", "required": false, "label": "Unknown format", "widget": "text" }
+      ]
+    },
+    "stepErrors": [[], []],
+    "dataAfter": { "title": "Kickoff", "contact": "lars@example.com", "priority": 7 },
+    "submitResult": { "ok": true }
+  }
+}

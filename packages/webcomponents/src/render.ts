@@ -133,6 +133,109 @@ export function SelectWidget(props: WidgetProps): HTMLElement {
   return label;
 }
 
+/** M13 typed string widgets: the TextWidget markup with a different input type. */
+function stringInputWidget(inputType: string): (props: WidgetProps) => HTMLElement {
+  return (props) => {
+    const ui = fieldUi(props.node);
+    const label = document.createElement("label");
+    label.className = fieldClass("jsf-field", ui);
+    appendLabel(label, props.node);
+    const input = document.createElement("input");
+    input.className = "jsf-input";
+    input.type = inputType;
+    if (ui.placeholder !== undefined) input.placeholder = ui.placeholder;
+    input.value = typeof props.value === "string" ? props.value : "";
+    input.addEventListener("input", () => props.onChange(input.value));
+    label.append(input);
+    appendHelp(label, ui);
+    appendErrors(label, props.errors);
+    return label;
+  };
+}
+
+export const DateWidget = stringInputWidget("date");
+export const DateTimeWidget = stringInputWidget("datetime-local");
+export const TimeWidget = stringInputWidget("time");
+export const EmailWidget = stringInputWidget("email");
+export const UrlWidget = stringInputWidget("url");
+export const PasswordWidget = stringInputWidget("password");
+
+/** Multiline strings (format: "textarea"); a plain textarea, not an input. */
+export function TextareaWidget(props: WidgetProps): HTMLElement {
+  const ui = fieldUi(props.node);
+  const label = document.createElement("label");
+  label.className = fieldClass("jsf-field", ui);
+  appendLabel(label, props.node);
+  const textarea = document.createElement("textarea");
+  textarea.className = "jsf-input";
+  textarea.rows = 3;
+  if (ui.placeholder !== undefined) textarea.placeholder = ui.placeholder;
+  textarea.value = typeof props.value === "string" ? props.value : "";
+  textarea.addEventListener("input", () => props.onChange(textarea.value));
+  label.append(textarea);
+  appendHelp(label, ui);
+  appendErrors(label, props.errors);
+  return label;
+}
+
+/** Radio group over the schema enum (UISchema override; enum defaults to select). */
+export function RadioWidget(props: WidgetProps): HTMLElement {
+  const options: unknown[] = Array.isArray(props.node.schema.enum) ? (props.node.schema.enum as unknown[]) : [];
+  const ui = fieldUi(props.node);
+  const fieldset = document.createElement("fieldset");
+  fieldset.className = fieldClass("jsf-field jsf-field-radio", ui);
+  const legend = document.createElement("legend");
+  legend.className = "jsf-legend";
+  legend.textContent = labelText(props.node) + (props.node.required === true ? " *" : "");
+  fieldset.append(legend);
+  const radios = document.createElement("div");
+  radios.className = "jsf-radios";
+  for (const option of options) {
+    const text = String(option);
+    const optionLabel = document.createElement("label");
+    optionLabel.className = "jsf-radio-option";
+    const input = document.createElement("input");
+    input.className = "jsf-input";
+    input.type = "radio";
+    input.name = props.node.id;
+    input.value = text;
+    input.checked = props.value === text;
+    input.addEventListener("change", () => props.onChange(text));
+    optionLabel.append(input);
+    const span = document.createElement("span");
+    span.textContent = text;
+    optionLabel.append(span);
+    radios.append(optionLabel);
+  }
+  fieldset.append(radios);
+  appendHelp(fieldset, ui);
+  appendErrors(fieldset, props.errors);
+  return fieldset;
+}
+
+/** Number slider (UISchema override); bounds come from minimum/maximum/multipleOf. */
+export function RangeWidget(props: WidgetProps): HTMLElement {
+  const ui = fieldUi(props.node);
+  const schema = props.node.schema as { minimum?: number; maximum?: number; multipleOf?: number };
+  const label = document.createElement("label");
+  label.className = fieldClass("jsf-field", ui);
+  appendLabel(label, props.node);
+  const input = document.createElement("input");
+  input.className = "jsf-input";
+  input.type = "range";
+  if (typeof schema.minimum === "number") input.min = String(schema.minimum);
+  if (typeof schema.maximum === "number") input.max = String(schema.maximum);
+  if (typeof schema.multipleOf === "number") input.step = String(schema.multipleOf);
+  input.value = typeof props.value === "number" ? String(props.value) : "";
+  input.addEventListener("input", () => {
+    props.onChange(input.value === "" ? undefined : Number(input.value));
+  });
+  label.append(input);
+  appendHelp(label, ui);
+  appendErrors(label, props.errors);
+  return label;
+}
+
 export function GroupWidget(props: WidgetProps): HTMLElement {
   const fieldset = document.createElement("fieldset");
   fieldset.className = fieldClass("jsf-group", props.node.ui);
@@ -233,6 +336,15 @@ export const DefaultWidgets: WidgetRegistry = {
   number: NumberWidget,
   checkbox: CheckboxWidget,
   select: SelectWidget,
+  textarea: TextareaWidget,
+  date: DateWidget,
+  datetime: DateTimeWidget,
+  time: TimeWidget,
+  email: EmailWidget,
+  url: UrlWidget,
+  password: PasswordWidget,
+  radio: RadioWidget,
+  range: RangeWidget,
   group: GroupWidget,
   options: OptionsWidget,
   array: ArrayWidget,

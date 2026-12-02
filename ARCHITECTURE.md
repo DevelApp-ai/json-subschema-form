@@ -176,6 +176,9 @@ Rule of thumb for every adapter: it may only read node state, send `change`/`val
 | M10 | Web Components adapter (vanilla, zero-dependency) + demo | Same fixtures render as custom elements |
 | M11 | Angular adapter + demo | Same fixtures render in Angular |
 | M12 | MAUI (BlazorWebView) hosting documentation | Docs + sample wiring published |
+| M13 | Widget vocabulary expansion (format-derived defaults, radio/range overrides) | Fixture 019 green in TS and C#, all adapters render the new widgets |
+| M14 | GitHub Pages site hosting every demo | Pages workflow builds all demos into one site |
+| M15 | Package publication (npm + NuGet + GitHub Packages) | publish workflow ships 0.1.0 packages |
 
 Each milestone is independently shippable; M3 already delivers a usable React library while the port matures.
 
@@ -312,3 +315,11 @@ UISchema was a pass-through placeholder until now; these decisions make it a rea
 - **Docs only, as planned (D0 decision #4 follow-up).** `docs/maui.md` documents hosting the Blazor component library in .NET MAUI via `BlazorWebView`: service registration (`AddMauiBlazorWebView`), the `Resources/Raw/wwwroot` host page, the `RootComponent` wiring, and a sample `JsfForm` + submit panel using the same cascading `FormLogicContext` as the WebAssembly demo. No adapter code changed, because none was needed: the library is a plain RCL with no server, no JS interop, and no `FrameworkReference`.
 - **The engine contract is device-local.** The doc states explicitly what MAUI hosting means for the engine: splitting, validation, error routing, and per-node re-render all execute inside the WebView's .NET runtime; UISchema stays render-only; identity rebuilds behave like the TS adapters' context identity. Widget overrides and the M7 array operations work identically to the web demo.
 - **README points at the doc** from the C# section; the milestone table and adapter table needed no new rows (MAUI is a host, not an adapter).
+
+### M13 decisions (2026-12-02)
+
+- **Format-derived defaults, one vocabulary everywhere.** The splitter now derives a string field's default widget from `format`: `date` -> date, `date-time` -> datetime (datetime-local), `time` -> time, `email` -> email, `uri` -> url, `password` -> password, `textarea` -> textarea. Unknown formats stay `text`, and `enum` keeps its `select` default, so existing schemas render unchanged except where they opt in through `format`. Validation ignores `format` entirely; it is a rendering hint, so the tree projection is the only fixture-level change beyond the new fixture (003's email field moved from text to email).
+- **radio and range are override-only, never defaults.** A UISchema `{ "widget": "radio" }` renders an enum as radios; `{ "widget": "range" }` renders a number as a slider carrying the schema's `minimum`/`maximum`/`multipleOf` as bounds and step. Both live in the same registry merge as every other widget, so custom registries keep working.
+- **Nine widgets per adapter, same contract.** textarea, date, datetime, time, email, url, password, radio, and range ship in React, Vue, Svelte (per-widget .svelte files), Solid, Web Components, Angular (a `TypedInputWidget` base whose subclasses share one inline template), and Blazor (per-widget .razor components). All report edits through the same onChange contract; range reports numbers and clears the location when emptied through the remove path.
+- **Unknown widget names fall back to text in every adapter**, so a typo or a registry/schema version skew degrades to a usable field instead of a crash.
+- **Fixture 019 pins the vocabulary on both engines:** the format-derived defaults, both overrides, an unknown format staying text, and enum staying select. The Blazor bUnit suite additionally renders the typed inputs through real components, picks a radio value, and checks the range bounds end to end.

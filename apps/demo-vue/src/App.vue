@@ -91,6 +91,40 @@ const addressUiSchema = {
   "/zip": { order: -1 },
   "/countryCode": { hidden: true },
 };
+/** M7 fixture 018 shape: dedicated array operations. */
+const collectionSchema: JsonSchema = {
+  type: "object",
+  title: "Collection",
+  required: ["tags"],
+  properties: {
+    tags: { type: "array", items: { type: "string", title: "Tag" } },
+    scores: { type: "array", items: { type: "integer", title: "Score" }, minItems: 2 },
+  },
+};
+
+/** M13 fixture 019 shape: format-derived widget defaults plus radio/range overrides. */
+const eventSchema: JsonSchema = {
+  type: "object",
+  title: "Event",
+  properties: {
+    title: { type: "string", title: "Title" },
+    description: { type: "string", format: "textarea", title: "Description" },
+    day: { type: "string", format: "date", title: "Day" },
+    startsAt: { type: "string", format: "date-time", title: "Starts at" },
+    at: { type: "string", format: "time", title: "At" },
+    contact: { type: "string", format: "email", title: "Contact" },
+    website: { type: "string", format: "uri", title: "Website" },
+    passcode: { type: "string", format: "password", title: "Passcode" },
+    priority: { type: "integer", minimum: 0, maximum: 10, title: "Priority" },
+    tier: { enum: ["free", "pro"], title: "Tier" },
+  },
+  required: ["title", "contact"],
+};
+
+const eventUiSchema = {
+  "/priority": { widget: "range", help: "0 to 10, from the schema bounds." },
+  "/tier": { widget: "radio" },
+};
 </script>
 
 <template>
@@ -149,6 +183,26 @@ const addressUiSchema = {
           it would still block submit: UISchema is render-only.
         </p>
         <FormLogic :schema="addressSchema" :ui-schema="addressUiSchema" :initial-data="{ countryCode: 'DK' }">
+          <SubmitPanel />
+        </FormLogic>
+      </section>
+      <section class="card">
+        <h2>018 array operations</h2>
+        <p class="description">
+          Add, remove, and reorder items through the M7 engine operations; the
+          minItems rule surfaces live on scores.
+        </p>
+        <FormLogic :schema="collectionSchema" :initial-data="{ tags: ['x'], scores: [1, 2] }">
+          <SubmitPanel />
+        </FormLogic>
+      </section>
+      <section class="card">
+        <h2>019 widget vocabulary</h2>
+        <p class="description">
+          Format-derived widgets (textarea, date, datetime, time, email, url,
+          password) plus radio and range UISchema overrides.
+        </p>
+        <FormLogic :schema="eventSchema" :ui-schema="eventUiSchema" :initial-data="{ title: 'Kickoff' }">
           <SubmitPanel />
         </FormLogic>
       </section>

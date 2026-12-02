@@ -122,6 +122,109 @@ export const SelectField: RenderObject = (props) => {
   );
 };
 
+/** M13 typed string widgets: the TextField markup with a different input type. */
+function stringInputWidget(inputType: string): RenderObject {
+  return (props) => {
+    const ui = fieldUi(props.node);
+    return (
+      <label class={fieldClass("jsf-field", ui)}>
+        <span class="jsf-label">{labelText(props.node) + (props.node.required ? " *" : "")}</span>
+        <input
+          class="jsf-input"
+          type={inputType}
+          placeholder={ui.placeholder}
+          value={typeof props.value === "string" ? props.value : ""}
+          onInput={(event) => props.onChange(event.currentTarget.value)}
+        />
+        {helpNode(ui)}
+        {errorsList(props.errors)}
+      </label>
+    );
+  };
+}
+
+export const DateField: RenderObject = stringInputWidget("date");
+export const DateTimeField: RenderObject = stringInputWidget("datetime-local");
+export const TimeField: RenderObject = stringInputWidget("time");
+export const EmailField: RenderObject = stringInputWidget("email");
+export const UrlField: RenderObject = stringInputWidget("url");
+export const PasswordField: RenderObject = stringInputWidget("password");
+
+/** Multiline strings (format: "textarea"); a plain textarea, not an input. */
+export const TextareaField: RenderObject = (props) => {
+  const ui = fieldUi(props.node);
+  return (
+    <label class={fieldClass("jsf-field", ui)}>
+      <span class="jsf-label">{labelText(props.node) + (props.node.required ? " *" : "")}</span>
+      <textarea
+        class="jsf-input"
+        rows={3}
+        placeholder={ui.placeholder}
+        value={typeof props.value === "string" ? props.value : ""}
+        onInput={(event) => props.onChange(event.currentTarget.value)}
+      />
+      {helpNode(ui)}
+      {errorsList(props.errors)}
+    </label>
+  );
+};
+
+/** Radio group over the schema enum (UISchema override; enum defaults to select). */
+export const RadioField: RenderObject = (props) => {
+  const options: unknown[] = Array.isArray(props.node.schema.enum) ? (props.node.schema.enum as unknown[]) : [];
+  const ui = fieldUi(props.node);
+  return (
+    <fieldset class={fieldClass("jsf-field jsf-field-radio", ui)}>
+      <legend class="jsf-legend">{labelText(props.node) + (props.node.required ? " *" : "")}</legend>
+      <div class="jsf-radios">
+        {options.map((option) => {
+          const text = String(option);
+          return (
+            <label class="jsf-radio-option">
+              <input
+                class="jsf-input"
+                type="radio"
+                name={props.node.id}
+                value={text}
+                checked={props.value === text}
+                onChange={() => props.onChange(text)}
+              />
+              <span>{text}</span>
+            </label>
+          );
+        })}
+      </div>
+      {helpNode(ui)}
+      {errorsList(props.errors)}
+    </fieldset>
+  );
+};
+
+/** Number slider (UISchema override); bounds come from minimum/maximum/multipleOf. */
+export const RangeField: RenderObject = (props) => {
+  const ui = fieldUi(props.node);
+  const schema = props.node.schema as { minimum?: number; maximum?: number; multipleOf?: number };
+  return (
+    <label class={fieldClass("jsf-field", ui)}>
+      <span class="jsf-label">{labelText(props.node) + (props.node.required ? " *" : "")}</span>
+      <input
+        class="jsf-input"
+        type="range"
+        min={typeof schema.minimum === "number" ? schema.minimum : undefined}
+        max={typeof schema.maximum === "number" ? schema.maximum : undefined}
+        step={typeof schema.multipleOf === "number" ? schema.multipleOf : undefined}
+        value={typeof props.value === "number" ? String(props.value) : ""}
+        onInput={(event) => {
+          const raw = event.currentTarget.value;
+          props.onChange(raw === "" ? undefined : Number(raw));
+        }}
+      />
+      {helpNode(ui)}
+      {errorsList(props.errors)}
+    </label>
+  );
+};
+
 export const GroupField: RenderObject = (props) => (
   <fieldset class={fieldClass("jsf-group", props.node.ui)}>
     {props.node.label !== undefined ? <legend class="jsf-legend">{props.node.label}</legend> : null}
@@ -199,6 +302,15 @@ export const DefaultRenderObjects: Record<string, RenderObject> = {
   number: NumberField,
   checkbox: CheckboxField,
   select: SelectField,
+  textarea: TextareaField,
+  date: DateField,
+  datetime: DateTimeField,
+  time: TimeField,
+  email: EmailField,
+  url: UrlField,
+  password: PasswordField,
+  radio: RadioField,
+  range: RangeField,
   group: GroupField,
   options: OptionsField,
   array: ArrayField,

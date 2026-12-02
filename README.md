@@ -4,6 +4,8 @@ Used to create forms from JSON Schema by splitting the schema into subschemas th
 
 One form engine, many frontends: the schema splitting, validation, data ownership, and error routing live in a framework-agnostic core, with thin adapters for React, Vue, Svelte, Solid, Angular, Web Components (vanilla custom elements, zero-dependency), plain JavaScript, and Blazor (a native C# port verified against the same conformance fixtures). "The same logic" across languages is enforced by CI, not by convention.
 
+The default widget set goes beyond plain text: string `format` derives typed inputs (`date`, `date-time`, `time`, `email`, `uri`, `password`, `textarea`), enums render as selects, and a UISchema override can swap any field to `radio`, `range`, or a custom widget; unknown widget names fall back to text.
+
 See [ARCHITECTURE.md](./ARCHITECTURE.md) for the full design: layered architecture, engine contract, splitter rules, fixture format, and delivery milestones M1-M6. The delivery plan is tracked as a parent issue with one sub-issue per milestone.
 
 Live demo (fixture scenarios plus the UISchema showcase, built from [apps/demo-react](./apps/demo-react)): https://develapp-ai.github.io/json-subschema-form/
