@@ -1,0 +1,8 @@
+{
+  "name": "@json-subschema-form/demo-webcomponents",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node --check src/main.js"
+  }
+}
