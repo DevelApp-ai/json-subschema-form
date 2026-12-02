@@ -4,6 +4,8 @@
 # build with a relative base, the Angular demo compiles with plain esbuild,
 # and the Web Components page imports the package's ES build by relative path,
 # so the assembled tree needs no path rewrites.
+# (M14 follow-up: the first main run after #37 hit a transient Pages artifact
+# metadata fetch failure; this re-trigger deploys the same tree.)
 name: Deploy demos to Pages
 
 on:
