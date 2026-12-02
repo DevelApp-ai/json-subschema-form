@@ -7,7 +7,7 @@ import type {
   ValidationError,
 } from "./types.ts";
 import { splitRoot } from "./splitter.ts";
-import { setPointer } from "./pointer.ts";
+import { getPointer, setPointer } from "./pointer.ts";
 import { createBuiltInValidator } from "./validator.ts";
 import type { Validator } from "./validator.ts";
 import {
@@ -90,6 +90,86 @@ export function createFormEngine(
     return { ok: true, errors: [], data: snapshot };
   }
 
+  /**
+   * Default value for one array item, derived from the item template's
+   * kind. Same mapping as the adapters' defaultItemValue; pinned by the
+   * 018 fixture so the TS core and the C# port agree.
+   */
+  function defaultItemValue(itemNode: SubschemaNode | undefined): unknown {
+    switch (itemNode?.kind) {
+      case "integer":
+      case "number":
+        return 0;
+      case "boolean":
+        return false;
+      case "object":
+        return {};
+      case "array":
+        return [];
+      case "string":
+      default:
+        return "";
+    }
+  }
+
+  /**
+   * Shared tail of the array operations: writes the new array, emits
+   * nodeChanged, and validates the owning node, exactly like change().
+   */
+  function applyArrayMutation(
+    pointer: string,
+    items: unknown[] | undefined,
+  ): void {
+    if (items === undefined) return; // no-op
+    data = setPointer(data, pointer, items);
+    emit({ type: "nodeChanged", pointer });
+    const owner = findOwner(tree, pointer);
+    if (owner !== undefined) {
+      validateNode(owner.id);
+    }
+  }
+
+  /** Current array items at the pointer, or undefined when the op is a no-op. */
+  function currentArray(pointer: string, create: boolean): unknown[] | undefined {
+    const current = getPointer(data, pointer);
+    if (current === undefined) {
+      return create ? [] : undefined;
+    }
+    return Array.isArray(current) ? [...current] : undefined;
+  }
+
+  function addItem(pointer: string, index?: number, value?: unknown): void {
+    const items = currentArray(pointer, true);
+    if (items === undefined) return;
+    const owner = findOwner(tree, pointer);
+    const item = value !== undefined ? value : defaultItemValue(owner?.itemNode);
+    const at = index === undefined ? items.length : Math.min(Math.max(index, 0), items.length);
+    items.splice(at, 0, item);
+    applyArrayMutation(pointer, items);
+  }
+
+  function removeItem(pointer: string, index: number): void {
+    const items = currentArray(pointer, false);
+    if (items === undefined || index < 0 || index >= items.length) return;
+    items.splice(index, 1);
+    applyArrayMutation(pointer, items);
+  }
+
+  function moveItem(pointer: string, from: number, to: number): void {
+    const items = currentArray(pointer, false);
+    if (
+      items === undefined ||
+      from < 0 || from >= items.length ||
+      to < 0 || to >= items.length ||
+      from === to
+    ) {
+      return;
+    }
+    const [item] = items.splice(from, 1);
+    items.splice(to, 0, item);
+    applyArrayMutation(pointer, items);
+  }
+
   return {
     getTree() {
       return tree;
@@ -108,6 +188,9 @@ export function createFormEngine(
         validateNode(owner.id);
       }
     },
+    addItem,
+    removeItem,
+    moveItem,
     subscribe(listener: (event: EngineEvent) => void) {
       listeners.add(listener);
       return () => {

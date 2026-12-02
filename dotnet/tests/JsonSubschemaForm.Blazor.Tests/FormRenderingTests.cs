@@ -209,4 +209,51 @@ public class FormRenderingTests : TestContext
         Assert.Equal(1, hobbies.Count);
         Assert.Equal("", hobbies[0]!.GetValue<string>());
     }
+
+    [Fact]
+    public void ArrayOperationsRemoveMoveAndAddThroughWidgetButtons()
+    {
+        using var ctx = new TestContext();
+        var fixture = FixtureLoader.ByName("005-arrays.json");
+        fixture["initialData"] = JsonNode.Parse("""{"hobbies":["a","b","c"]}""");
+        var cut = RenderFixture(ctx, fixture, childContent: ProbeFragment);
+        var engine = cut.FindComponent<EngineProbe>().Instance.Context.Engine;
+
+        Assert.Equal(3, cut.FindAll(".jsf-item").Count);
+
+        // Remove the first item through the per-item button.
+        cut.FindAll(".jsf-remove")[0].Click();
+        Assert.Equal("""{"hobbies":["b","c"]}""", engine.GetData()!.ToJsonString());
+
+        // Move the (now first) item down: [b, c] -> [c, b].
+        cut.FindAll(".jsf-move-down")[0].Click();
+        Assert.Equal("""{"hobbies":["c","b"]}""", engine.GetData()!.ToJsonString());
+
+        // Move it back up via the second item's control: [c, b] -> [b, c].
+        // (The first item's move-up is disabled at the bound; bUnit would
+        // still fire the handler, so the test uses the enabled button.)
+        cut.FindAll(".jsf-move-up")[1].Click();
+        Assert.Equal("""{"hobbies":["b","c"]}""", engine.GetData()!.ToJsonString());
+
+        // Add appends the template default through the engine op.
+        cut.FindAll(".jsf-add")[0].Click();
+        Assert.Equal("""{"hobbies":["b","c",""]}""", engine.GetData()!.ToJsonString());
+        Assert.Equal(3, cut.FindAll(".jsf-item").Count);
+    }
+
+    [Fact]
+    public void ArrayOperationButtonsDisableAtTheBounds()
+    {
+        using var ctx = new TestContext();
+        var fixture = FixtureLoader.ByName("005-arrays.json");
+        fixture["initialData"] = JsonNode.Parse("""{"hobbies":["a","b"]}""");
+        var cut = RenderFixture(ctx, fixture);
+        var items = cut.FindAll(".jsf-item");
+
+        // First item: move up disabled, move down enabled. Second: reversed.
+        Assert.True(items[0].QuerySelector(".jsf-move-up")!.HasAttribute("disabled"));
+        Assert.False(items[0].QuerySelector(".jsf-move-down")!.HasAttribute("disabled"));
+        Assert.False(items[1].QuerySelector(".jsf-move-up")!.HasAttribute("disabled"));
+        Assert.True(items[1].QuerySelector(".jsf-move-down")!.HasAttribute("disabled"));
+    }
 }

@@ -15,7 +15,7 @@ export const SubFormLogic = defineComponent({
   },
   setup(nodeIdProps) {
     const { widgets } = useFormContext();
-    const { node, value, errors, onChange } = useNodeData(nodeIdProps.nodeId);
+    const { node, value, errors, onChange, operations } = useNodeData(nodeIdProps.nodeId);
 
     return (): VNode | null => {
       // UISchema `hidden`: render-only. The node keeps validating and its
@@ -65,6 +65,7 @@ export const SubFormLogic = defineComponent({
           value: value.value,
           errors: errors.value,
           onChange,
+          operations,
           itemNode: node.itemNode,
           renderItem,
         });

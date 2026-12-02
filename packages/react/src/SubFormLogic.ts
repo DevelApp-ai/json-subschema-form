@@ -11,7 +11,7 @@ import { defaultItemValue } from "./RenderObjects.ts";
  */
 export const SubFormLogic = memo(function SubFormLogic({ nodeId }: { nodeId: string }): ReactNode {
   const { widgets } = useFormContext();
-  const { node, value, errors, onChange } = useNodeData(nodeId);
+  const { node, value, errors, onChange, operations } = useNodeData(nodeId);
 
   // UISchema `hidden`: render-only. The node keeps validating and its data
   // keeps flowing through the engine; only the rendering is skipped.
@@ -53,6 +53,7 @@ export const SubFormLogic = memo(function SubFormLogic({ nodeId }: { nodeId: str
       value,
       errors,
       onChange,
+      operations,
       itemNode: node.itemNode,
       renderItem,
     });

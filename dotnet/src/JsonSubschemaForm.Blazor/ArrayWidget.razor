@@ -10,6 +10,11 @@
         var index = i;
         <div class="jsf-item" @key="index">
             @Props.RenderIndexed?.Invoke(index)
+            <div class="jsf-item-controls">
+                <button type="button" class="jsf-move-up" disabled="@(index == 0)" @onclick="() => MoveUp(index)">Move up</button>
+                <button type="button" class="jsf-move-down" disabled="@(index == ItemCount - 1)" @onclick="() => MoveDown(index)">Move down</button>
+                <button type="button" class="jsf-remove" @onclick="() => Remove(index)">Remove</button>
+            </div>
         </div>
     }
     <button type="button" class="jsf-add" @onclick="Add">Add item</button>
@@ -23,13 +28,16 @@
     private int ItemCount => (Props.Value as JsonArray)?.Count ?? 0;
 
     /// <summary>
-    /// Appends the item template's default value, mirroring the React Add:
-    /// the replacement array is built from cloned slices because JsonNode
-    /// values cannot be shared across parents (the engine clones again at
-    /// its Change boundary).
+    /// M7: the dedicated engine operations are preferred; the clone-based
+    /// append stays as the fallback for direct widget use without ops.
     /// </summary>
     private void Add()
     {
+        if (Props.Operations is { } ops)
+        {
+            ops.AddItem(null, null);
+            return;
+        }
         var next = new JsonArray();
         if (Props.Value is JsonArray existing)
         {
@@ -41,4 +49,10 @@
         next.Add(WidgetProps.DefaultItemValue(Props.ItemNode));
         Props.OnChange(next);
     }
+
+    private void MoveUp(int index) => Props.Operations?.MoveItem(index, index - 1);
+
+    private void MoveDown(int index) => Props.Operations?.MoveItem(index, index + 1);
+
+    private void Remove(int index) => Props.Operations?.RemoveItem(index);
 }

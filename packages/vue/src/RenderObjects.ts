@@ -170,21 +170,58 @@ export function defaultItemValue(item: SubschemaNode | undefined): unknown {
   }
 }
 
-export const ArrayField: RenderObject = widget(({ node, value, errors, onChange, renderItem }) => {
+export const ArrayField: RenderObject = widget(({ node, value, errors, onChange, operations, renderItem }) => {
   const items = Array.isArray(value) ? (value as unknown[]) : [];
+  const ops = operations;
   return h("fieldset", { class: widgetClass("jsf-array", fieldUi(node)) }, [
     ...(node.label !== undefined
       ? [h("legend", { class: "jsf-legend" }, `${node.label} (${items.length})`)]
       : []),
     ...items.map((_, index) =>
-      h("div", { key: index, class: "jsf-item" }, [renderItem ? renderItem(index) : null]),
+      h("div", { key: index, class: "jsf-item" }, [
+        renderItem ? renderItem(index) : null,
+        h("div", { class: "jsf-item-controls" }, [
+          h(
+            "button",
+            {
+              type: "button",
+              class: "jsf-move-up",
+              disabled: index === 0,
+              onClick: () => ops?.moveItem(index, index - 1),
+            },
+            "Move up",
+          ),
+          h(
+            "button",
+            {
+              type: "button",
+              class: "jsf-move-down",
+              disabled: index === items.length - 1,
+              onClick: () => ops?.moveItem(index, index + 1),
+            },
+            "Move down",
+          ),
+          h(
+            "button",
+            {
+              type: "button",
+              class: "jsf-remove",
+              onClick: () => ops?.removeItem(index),
+            },
+            "Remove",
+          ),
+        ]),
+      ]),
     ),
     h(
       "button",
       {
         type: "button",
         class: "jsf-add",
-        onClick: () => onChange([...items, defaultItemValue(node.itemNode)]),
+        onClick: () =>
+          ops !== undefined
+            ? ops.addItem()
+            : onChange([...items, defaultItemValue(node.itemNode)]),
       },
       "Add item",
     ),

@@ -115,6 +115,10 @@
                     OnChange = OnChange,
                     ItemNode = _node.ItemNode,
                     RenderIndexed = RenderArrayItem,
+                    Operations = new ArrayOperations(
+                        (index, value) => Context!.Engine.AddItem(_node!.Pointer, index, value),
+                        index => Context!.Engine.RemoveItem(_node!.Pointer, index),
+                        (from, to) => Context!.Engine.MoveItem(_node!.Pointer, from, to)),
                 });
                 break;
             }

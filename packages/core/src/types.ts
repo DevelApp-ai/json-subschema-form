@@ -146,7 +146,25 @@ export type EngineEvent =
   | { type: "submitBlocked"; errors: ValidationError[] }
   | { type: "submitSucceeded"; data: unknown };
 
-/** The engine contract from ARCHITECTURE.md (M2 surface). */
+/**
+ * Dedicated array operations (D0 decision #3): adapters express intent
+ * instead of rebuilding the whole array through change(). Out-of-range
+ * indexes are no-ops (never throws), so widgets can render them freely.
+ */
+export interface ArrayOperations {
+  /**
+   * Appends the item template's default value, or inserts an explicit value
+   * at `index` (clamped to [0, length]). `value` omitted: derived from the
+   * item template's kind, exactly like the adapters' defaultItemValue.
+   */
+  addItem: (index?: number, value?: unknown) => void;
+  /** Removes the item at `index`; no-op when out of range. */
+  removeItem: (index: number) => void;
+  /** Moves the item at `from` to `to`; no-op when either is out of range. */
+  moveItem: (from: number, to: number) => void;
+}
+
+/** The engine contract from ARCHITECTURE.md (M2 surface + M7 array ops). */
 export interface FormEngine {
   getTree(): SubschemaNode;
   getData(): unknown;
@@ -157,6 +175,14 @@ export interface FormEngine {
    */
   peek(): unknown;
   change(pointer: string, value: unknown): void;
+  /**
+   * Dedicated array operations (D0 decision #3). Each op mutates the array
+   * at `pointer`, emits nodeChanged for it, and validates the owning node,
+   * exactly like change(). Out-of-range indexes are no-ops.
+   */
+  addItem(pointer: string, index?: number, value?: unknown): void;
+  removeItem(pointer: string, index: number): void;
+  moveItem(pointer: string, from: number, to: number): void;
   subscribe(listener: (event: EngineEvent) => void): () => void;
   /** Validates one node's subschema against its slice and updates its error entry. */
   validateNode(nodeId: string): ValidationError[];

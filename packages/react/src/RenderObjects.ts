@@ -176,8 +176,9 @@ export function defaultItemValue(item: RenderObjectProps["itemNode"]): unknown {
   }
 }
 
-export const ArrayField: RenderObject = ({ node, value, errors, onChange, renderItem }) => {
+export const ArrayField: RenderObject = ({ node, value, errors, onChange, operations, renderItem }) => {
   const items = Array.isArray(value) ? (value as unknown[]) : [];
+  const ops = operations;
   return createElement(
     "fieldset",
     { className: fieldClass("jsf-array", node.ui) },
@@ -189,6 +190,39 @@ export const ArrayField: RenderObject = ({ node, value, errors, onChange, render
         "div",
         { key: index, className: "jsf-item" },
         renderItem ? renderItem(index) : null,
+        createElement(
+          "div",
+          { className: "jsf-item-controls" },
+          createElement(
+            "button",
+            {
+              type: "button",
+              className: "jsf-move-up",
+              disabled: index === 0,
+              onClick: () => ops?.moveItem(index, index - 1),
+            },
+            "Move up",
+          ),
+          createElement(
+            "button",
+            {
+              type: "button",
+              className: "jsf-move-down",
+              disabled: index === items.length - 1,
+              onClick: () => ops?.moveItem(index, index + 1),
+            },
+            "Move down",
+          ),
+          createElement(
+            "button",
+            {
+              type: "button",
+              className: "jsf-remove",
+              onClick: () => ops?.removeItem(index),
+            },
+            "Remove",
+          ),
+        ),
       ),
     ),
     createElement(
@@ -196,7 +230,10 @@ export const ArrayField: RenderObject = ({ node, value, errors, onChange, render
       {
         type: "button",
         className: "jsf-add",
-        onClick: () => onChange([...items, defaultItemValue(node.itemNode)]),
+        onClick: () =>
+          ops !== undefined
+            ? ops.addItem()
+            : onChange([...items, defaultItemValue(node.itemNode)]),
       },
       "Add item",
     ),
