@@ -48,7 +48,7 @@ export class JsfNodeComponent {
     });
   }
 
-  private readonly view = computed<WidgetView | null>(() => {
+  protected readonly view = computed<WidgetView | null>(() => {
     void this.version();
     const context = this.form.context();
     const node = findNodeById(context.engine.getTree(), this.nodeId());

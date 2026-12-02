@@ -12,6 +12,10 @@ Live demos for all six adapters (React, Vue, Svelte, Solid, Angular, Web Compone
 
 The C# side lives under [dotnet/](./dotnet): a native port of the core engine, a Blazor component library ([JsfForm](./dotnet/src/JsonSubschemaForm.Blazor) mirroring the React adapter), a bUnit suite rendering the same fixtures through the real components, and a Blazor WebAssembly demo ([dotnet/apps/demo-blazor](./dotnet/apps/demo-blazor)) with the same five scenarios. The Blazor components also host in .NET MAUI via BlazorWebView: see [docs/maui.md](./docs/maui.md).
 
+## Publishing
+
+Releases go through [docs/publish.md](./docs/publish.md): the npm packages publish to npmjs.org via OIDC trusted publishing (no stored tokens), and the NuGet packages follow the org-standard channel order (GitHub Packages, GitHub Release with signed nupkgs, then NuGet.org), with Certum signing gating the release. Pushing the `release/publish` branch with a `release.json` triggers a release; pull requests run the same jobs as a smoke lane without signing or publishing.
+
 ## License
 
 MIT. Copyright (c) 2026 DevelApp.ai ApS. See [LICENSE](./LICENSE).
