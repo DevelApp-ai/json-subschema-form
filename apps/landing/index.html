@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>json-subschema-form demos</title>
+    <style>
+      :root {
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        color: #1a1a2e;
+        background: #f4f5f7;
+      }
+
+      .app {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 2rem 1rem;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 1.25rem;
+      }
+
+      .card {
+        background: #fff;
+        border: 1px solid #dfe1e6;
+        border-radius: 10px;
+        padding: 1.25rem;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+        display: block;
+        text-decoration: none;
+        color: inherit;
+      }
+
+      .card:hover {
+        border-color: #1a1a2e;
+      }
+
+      .description {
+        color: #5e6c84;
+        font-size: 0.875rem;
+      }
+
+      .source {
+        color: #5e6c84;
+        font-size: 0.875rem;
+        margin-top: 2rem;
+      }
+
+      .source a {
+        color: inherit;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <h1>json-subschema-form demos</h1>
+      <p class="description">
+        One form engine, many frontends: every demo below renders the same fixture scenarios with the
+        same framework-agnostic core, through a different adapter. Errors update live as you type,
+        and each Submit panel runs the engine and prints its result.
+      </p>
+      <div class="grid">
+        <a class="card" href="./react/">
+          <h2>React</h2>
+          <p class="description">The original adapter: hooks, a node-store subscription, and the default widget registry.</p>
+        </a>
+        <a class="card" href="./vue/">
+          <h2>Vue</h2>
+          <p class="description">The same contract with composition-API components and h()-rendered widgets.</p>
+        </a>
+        <a class="card" href="./svelte/">
+          <h2>Svelte</h2>
+          <p class="description">Per-widget .svelte components with runes-based reactivity ($state, $derived, $effect).</p>
+        </a>
+        <a class="card" href="./solid/">
+          <h2>Solid</h2>
+          <p class="description">Signals and fine-grained reactivity; the engine never re-renders the whole tree.</p>
+        </a>
+        <a class="card" href="./angular/">
+          <h2>Angular</h2>
+          <p class="description">Standalone components with signal inputs, JIT-compiled with plain esbuild (no Angular CLI).</p>
+        </a>
+        <a class="card" href="./webcomponents/">
+          <h2>Web Components</h2>
+          <p class="description">Vanilla custom elements, zero dependencies: the page imports the adapter's ES build directly.</p>
+        </a>
+      </div>
+      <p class="source">
+        Source: <a href="https://github.com/DevelApp-ai/json-subschema-form">DevelApp-ai/json-subschema-form</a>
+        (see ARCHITECTURE.md for the design and README.md for the widget vocabulary).
+      </p>
+    </main>
+  </body>
+</html>

@@ -1,14 +1,18 @@
-# Builds the React demo and deploys it to GitHub Pages.
-# The starter workflow uploaded the raw repository; a built app is the point.
-name: Deploy demo to Pages
+# Builds every demo into one Pages site and deploys it.
+# Each demo lives at its own subpath (./react/, ./vue/, ./svelte/, ./solid/,
+# ./angular/, ./webcomponents/) below a shared landing page; the Vite demos
+# build with a relative base, the Angular demo compiles with plain esbuild,
+# and the Web Components page imports the package's ES build by relative path,
+# so the assembled tree needs no path rewrites.
+name: Deploy demos to Pages
 
 on:
-  # Runs on pushes targeting the default branch that can change the demo
+  # Runs on pushes targeting the default branch that can change the site
   push:
     branches: ["main"]
     paths:
       - "packages/**"
-      - "apps/demo-react/**"
+      - "apps/**"
       - "package.json"
       - ".github/workflows/static.yml"
   # Allows you to run this workflow manually from the Actions tab
@@ -41,15 +45,41 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
-      - name: Build demo
-        run: npm run build --workspace @json-subschema-form/demo-react
+      - name: Build all demos and the Web Components ES bundle
+        run: npm run build --workspaces --if-present
+      - name: Assemble site
+        run: |
+          set -e
+          site=site
+          mkdir -p "$site"
+          # Landing page linking each demo subpath.
+          cp apps/landing/index.html "$site/index.html"
+          # Vite demos: built with a relative base, copied as-is.
+          cp -r apps/demo-react/dist "$site/react"
+          cp -r apps/demo-vue/dist "$site/vue"
+          cp -r apps/demo-svelte/dist "$site/svelte"
+          cp -r apps/demo-solid/dist "$site/solid"
+          # Angular demo: static page plus the esbuild bundle.
+          mkdir -p "$site/angular/src" "$site/angular/dist"
+          cp apps/demo-angular/index.html "$site/angular/index.html"
+          cp apps/demo-angular/src/demo.css "$site/angular/src/demo.css"
+          cp apps/demo-angular/dist/app.js "$site/angular/dist/app.js"
+          # Web Components demo: static page, plain JS, and the package's ES
+          # build at the repo-relative depth its import resolves from.
+          mkdir -p "$site/webcomponents/src" "$site/packages/webcomponents/dist"
+          cp apps/demo-webcomponents/index.html "$site/webcomponents/index.html"
+          cp apps/demo-webcomponents/src/demo.css "$site/webcomponents/src/demo.css"
+          cp apps/demo-webcomponents/src/main.js "$site/webcomponents/src/main.js"
+          cp packages/webcomponents/dist/webcomponents.esm.js "$site/packages/webcomponents/dist/"
+          # Sanity: the page's module import must resolve inside the site.
+          test -f "$site/packages/webcomponents/dist/webcomponents.esm.js"
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          # The built demo, not the repository
-          path: apps/demo-react/dist
+          # The assembled multi-demo site, not the repository
+          path: site
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
