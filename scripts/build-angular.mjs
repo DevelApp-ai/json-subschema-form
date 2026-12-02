@@ -27,6 +27,13 @@
  * releases. Dev resolution falls back to `main` (./src/index.ts); ng-packagr
  * generates the full APF exports (types + fesm2022 + ./package.json) in the
  * dist manifest itself.
+ *
+ * The same applies to `files`: ng-packagr 19.2 copies it verbatim into the
+ * generated dist/package.json (it only strips scripts/devDependencies/jest/
+ * workspaces/husky), so a source `files: ["src", "dist"]` whitelist makes
+ * npm pack the dist against paths that do not exist there and the tarball
+ * ends up containing nothing but package.json. Keep `files` off the source
+ * manifest; the dist tree itself is the publishable package.
  */
 import { existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
