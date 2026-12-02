@@ -1,0 +1,26 @@
+{
+  "name": "@json-subschema-form/solid",
+  "version": "0.1.0",
+  "description": "Solid adapter for json-subschema-form: thin bindings around the framework-agnostic core",
+  "type": "module",
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "files": ["src"],
+  "dependencies": {
+    "@json-subschema-form/core": "*"
+  },
+  "peerDependencies": {
+    "solid-js": "^1.9.0"
+  },
+  "devDependencies": {
+    "solid-js": "^1.9.0",
+    "typescript": "^5.8.0"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --test \"tests/**/*.test.ts\""
+  }
+}
