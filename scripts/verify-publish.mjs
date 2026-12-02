@@ -23,6 +23,15 @@ const required = {
 };
 
 function fail(message) {
+  // Emit the failure as a workflow annotation too: raw logs are the failure
+  // point of earlier cycles, and the job's annotation table is the surface
+  // this pipeline reports through (org decision #73: loud, visible failures).
+  const tail = `verify-publish: ${message}`.slice(-3000);
+  const escaped = tail
+    .replace(/%/g, "%25")
+    .replace(/\r/g, "%0D")
+    .replace(/\n/g, "%0A");
+  console.log(`::error title=verify-publish failed::${escaped || "(no message)"}`);
   console.error(`verify-publish: ${message}`);
   process.exit(1);
 }
@@ -34,15 +43,21 @@ function pack(dir, packageName) {
     shell: process.platform === "win32",
   });
   if (res.status !== 0) {
-    fail(`npm pack --dry-run failed for ${packageName}: ${(res.stderr ?? "") || (res.stdout ?? "")}`);
+    fail(
+      `npm pack --dry-run failed for ${packageName} (exit ${res.status}). ` +
+        `stderr: ${(res.stderr ?? "").slice(-1500)} | stdout: ${(res.stdout ?? "").slice(-1500)}`,
+    );
   }
   const start = (res.stdout ?? "").indexOf("[");
-  if (start < 0) fail(`npm pack --dry-run printed no JSON for ${packageName}`);
+  if (start < 0) fail(`npm pack --dry-run printed no JSON for ${packageName}. stdout: ${(res.stdout ?? "").slice(-1500)}`);
   let parsed;
   try {
     parsed = JSON.parse((res.stdout ?? "").slice(start));
   } catch (error) {
-    fail(`npm pack --dry-run output was not JSON for ${packageName}: ${error.message}`);
+    fail(
+      `npm pack --dry-run output was not JSON for ${packageName}: ${error.message}. ` +
+        `stdout: ${(res.stdout ?? "").slice(-1500)}`,
+    );
   }
   const entry = Array.isArray(parsed) ? parsed[0] : parsed;
   const files = (entry.files ?? []).map((f) => f.path);
