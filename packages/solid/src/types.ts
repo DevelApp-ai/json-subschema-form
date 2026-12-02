@@ -23,11 +23,10 @@ export interface RenderObjectProps {
 }
 
 /**
- * A Solid widget component. Props are typed via RenderObjectProps; the
- * registry itself is keyed by name, mirroring the TS adapters.
+ * A Solid widget component. Props are typed via RenderObjectProps (the same
+ * contract as the React adapter); the registry itself is keyed by name.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type RenderObject = Component<any>;
+export type RenderObject = Component<RenderObjectProps>;
 
 export type RenderObjectRegistry = Record<string, RenderObject>;
 export type PartialRenderObjectRegistry = Partial<RenderObjectRegistry>;

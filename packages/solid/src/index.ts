@@ -5,7 +5,6 @@ export {
   useFormContext,
   useEngine,
   buildFormContext,
-  type FormContext,
   type FormContextValue,
 } from "./context.ts";
 export { createNodeStoreFactory, pointerWithin, type ExternalStore } from "@json-subschema-form/core";

@@ -82,10 +82,12 @@ function SubmitPanel(): JSX.Element {
       <button type="button" onClick={() => setResult(engine.submit())}>
         Submit
       </button>
-      <Show when={result() !== null}>
-        <pre class={result().ok ? "result result-ok" : "result result-error"}>
-          {JSON.stringify(result(), null, 2)}
-        </pre>
+      <Show when={result()} keyed>
+        {(result) => (
+          <pre class={result.ok ? "result result-ok" : "result result-error"}>
+            {JSON.stringify(result, null, 2)}
+          </pre>
+        )}
       </Show>
     </div>
   );
