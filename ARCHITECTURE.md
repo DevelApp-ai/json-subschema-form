@@ -323,3 +323,10 @@ UISchema was a pass-through placeholder until now; these decisions make it a rea
 - **Nine widgets per adapter, same contract.** textarea, date, datetime, time, email, url, password, radio, and range ship in React, Vue, Svelte (per-widget .svelte files), Solid, Web Components, Angular (a `TypedInputWidget` base whose subclasses share one inline template), and Blazor (per-widget .razor components). All report edits through the same onChange contract; range reports numbers and clears the location when emptied through the remove path.
 - **Unknown widget names fall back to text in every adapter**, so a typo or a registry/schema version skew degrades to a usable field instead of a crash.
 - **Fixture 019 pins the vocabulary on both engines:** the format-derived defaults, both overrides, an unknown format staying text, and enum staying select. The Blazor bUnit suite additionally renders the typed inputs through real components, picks a radio value, and checks the range bounds end to end.
+
+### M14 decisions (2026-12-02)
+
+- **One Pages site, per-demo subpaths.** The Pages workflow builds every demo into a single site: a landing page (`apps/landing/index.html`) links `./react/`, `./vue/`, `./svelte/`, `./solid/`, `./angular/`, and `./webcomponents/`, each the unchanged build output of its demo.
+- **No path rewrites needed.** The Vite demos already build with `base: "./"`, the Angular demo's page references `./dist/app.js` and `./src/demo.css` relatively, and the Web Components page imports the package's ES build at repo-relative depth (`../../../packages/webcomponents/dist/`), so the workflow reproduces that depth inside the site (`site/packages/webcomponents/dist/`) and copies files verbatim.
+- **One build call.** `npm run build --workspaces --if-present` produces everything the site needs (the five framework demo builds plus the Web Components ES bundle); assembly is plain `cp`, ending with a `test -f` asserting the webcomponents import resolves inside the site.
+- **The trigger widened** to `packages/**`, `apps/**` (any demo or the landing page can change the site), `package.json`, and the workflow itself.
