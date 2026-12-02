@@ -128,6 +128,101 @@ export const SelectField: RenderObject = widget(({ node, value, errors, onChange
   ]);
 });
 
+/** M13 typed string widgets: the TextField markup with a different input type. */
+function stringInputWidget(inputType: string): RenderObject {
+  return widget(({ node, value, errors, onChange }) => {
+    const ui = fieldUi(node);
+    return h("label", { class: widgetClass("jsf-field", ui) }, [
+      h("span", { class: "jsf-label" }, labelText(node) + (node.required ? " *" : "")),
+      h("input", {
+        class: "jsf-input",
+        type: inputType,
+        placeholder: ui.placeholder,
+        value: typeof value === "string" ? value : "",
+        onInput: (event: Event) => onChange((event.target as HTMLInputElement).value),
+      }),
+      helpVNode(ui),
+      ...errorsList(errors),
+    ]);
+  });
+}
+
+export const DateField: RenderObject = stringInputWidget("date");
+export const DateTimeField: RenderObject = stringInputWidget("datetime-local");
+export const TimeField: RenderObject = stringInputWidget("time");
+export const EmailField: RenderObject = stringInputWidget("email");
+export const UrlField: RenderObject = stringInputWidget("url");
+export const PasswordField: RenderObject = stringInputWidget("password");
+
+/** Multiline strings (format: "textarea"); a plain textarea, not an input. */
+export const TextareaField: RenderObject = widget(({ node, value, errors, onChange }) => {
+  const ui = fieldUi(node);
+  return h("label", { class: widgetClass("jsf-field", ui) }, [
+    h("span", { class: "jsf-label" }, labelText(node) + (node.required ? " *" : "")),
+    h("textarea", {
+      class: "jsf-input",
+      rows: 3,
+      placeholder: ui.placeholder,
+      value: typeof value === "string" ? value : "",
+      onInput: (event: Event) => onChange((event.target as HTMLTextAreaElement).value),
+    }),
+    helpVNode(ui),
+    ...errorsList(errors),
+  ]);
+});
+
+/** Radio group over the schema enum (UISchema override; enum defaults to select). */
+export const RadioField: RenderObject = widget(({ node, value, errors, onChange }) => {
+  const options = Array.isArray(node.schema.enum) ? (node.schema.enum as unknown[]) : [];
+  const ui = fieldUi(node);
+  return h("fieldset", { class: widgetClass("jsf-field jsf-field-radio", ui) }, [
+    h("legend", { class: "jsf-legend" }, labelText(node) + (node.required ? " *" : "")),
+    h(
+      "div",
+      { class: "jsf-radios" },
+      options.map((option) => {
+        const text = String(option);
+        return h("label", { key: text, class: "jsf-radio-option" }, [
+          h("input", {
+            class: "jsf-input",
+            type: "radio",
+            name: node.id,
+            value: text,
+            checked: value === text,
+            onChange: () => onChange(text),
+          }),
+          h("span", text),
+        ]);
+      }),
+    ),
+    helpVNode(ui),
+    ...errorsList(errors),
+  ]);
+});
+
+/** Number slider (UISchema override); bounds come from minimum/maximum/multipleOf. */
+export const RangeField: RenderObject = widget(({ node, value, errors, onChange }) => {
+  const ui = fieldUi(node);
+  const schema = node.schema as { minimum?: number; maximum?: number; multipleOf?: number };
+  return h("label", { class: widgetClass("jsf-field", ui) }, [
+    h("span", { class: "jsf-label" }, labelText(node) + (node.required ? " *" : "")),
+    h("input", {
+      class: "jsf-input",
+      type: "range",
+      min: typeof schema.minimum === "number" ? schema.minimum : undefined,
+      max: typeof schema.maximum === "number" ? schema.maximum : undefined,
+      step: typeof schema.multipleOf === "number" ? schema.multipleOf : undefined,
+      value: typeof value === "number" ? String(value) : "",
+      onInput: (event: Event) => {
+        const raw = (event.target as HTMLInputElement).value;
+        onChange(raw === "" ? undefined : Number(raw));
+      },
+    }),
+    helpVNode(ui),
+    ...errorsList(errors),
+  ]);
+});
+
 export const GroupField: RenderObject = widget(({ node, children, errors }) =>
   h("fieldset", { class: widgetClass("jsf-group", fieldUi(node)) }, [
     ...(node.label !== undefined ? [h("legend", { class: "jsf-legend" }, node.label)] : []),
@@ -234,6 +329,15 @@ export const DefaultRenderObjects: RenderObjectRegistry = {
   number: NumberField,
   checkbox: CheckboxField,
   select: SelectField,
+  textarea: TextareaField,
+  date: DateField,
+  datetime: DateTimeField,
+  time: TimeField,
+  email: EmailField,
+  url: UrlField,
+  password: PasswordField,
+  radio: RadioField,
+  range: RangeField,
   group: GroupField,
   options: OptionsField,
   array: ArrayField,
