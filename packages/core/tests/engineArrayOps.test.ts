@@ -86,7 +86,7 @@ describe("removeItem", () => {
     engine.removeItem("/tags", 5);
     engine.removeItem("/tags", -1);
     assert.deepEqual(engine.getData(), { tags: ["a"] });
-    engine.removeItem("/missing");
+    engine.removeItem("/missing", 0);
     assert.deepEqual(engine.getData(), { tags: ["a"] });
   });
 
