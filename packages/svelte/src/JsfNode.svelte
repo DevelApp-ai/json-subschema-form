@@ -60,13 +60,13 @@
 {#if node.ui.hidden !== true}
   {#if node.kind === "options"}
     <svelte:component this={context.widgets.options ?? context.widgets.group} {node} {value} {errors} {onChange} options={visibleBranches}>
-      {#snippet branch(index)}
+      {#snippet branch(index: number)}
         <JsfNode nodeId={visibleBranches[index].id} />
       {/snippet}
     </svelte:component>
   {:else if node.kind === "array"}
     <svelte:component this={context.widgets.array} {node} {value} {errors} {onChange} {operations} itemNode={node.itemNode}>
-      {#snippet item(index)}
+      {#snippet item(index: number)}
         {#if node.itemNode !== undefined && node.itemNode.ui.kind === "field"}
           {@const itemPointer = `${node.pointer}/${index}`}
           <svelte:component
@@ -74,7 +74,7 @@
             node={node.itemNode}
             value={Array.isArray(value) ? (value as unknown[])[index] : undefined}
             errors={errors.filter((error) => error.pointer === itemPointer)}
-            onChange={(itemValue) => {
+            onChange={(itemValue: unknown) => {
               const items = Array.isArray(value) ? [...(value as unknown[])] : [];
               items[index] = itemValue;
               onChange(items);

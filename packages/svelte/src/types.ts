@@ -41,7 +41,8 @@ export interface ArrayWidgetProps {
   value: unknown;
   errors: ValidationError[];
   onChange: (value: unknown) => void;
-  operations: ArrayOperations;
+  /** M7 engine ops bound to the node's pointer; JsfNode always passes them. */
+  operations?: ArrayOperations;
   itemNode: SubschemaNode | undefined;
   item: Snippet<[number]>;
 }

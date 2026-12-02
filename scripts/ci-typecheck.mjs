@@ -14,6 +14,8 @@ const run = spawnSync("npm", ["run", "typecheck", "--workspaces", "--if-present"
 
 const output = `${run.stdout ?? ""}${run.stderr ?? ""}`;
 const tscPattern = /^(.+?)\((\d+),(\d+)\): (error TS\d+: .*)$/;
+// svelte-check --output machine: `timestamp LEVEL "file" line:col "message"`
+const sveltePattern = /^\d+ ERROR "(.+?)" (\d+):(\d+) "(.*)"$/;
 const status = run.status ?? 0;
 let emitted = 0;
 
@@ -41,6 +43,14 @@ for (const rawLine of output.split("\n")) {
     emitted += 1;
     const file = match[1].replace(/^.*\/(?:json-subschema-form\/)?/, "");
     console.log(`::error file=${file},line=${match[2]}::${match[4].replace(/\|/g, "\\|")}`);
+    continue;
+  }
+  // svelte-check machine: 1796188210042 ERROR "src/X.svelte" 12:3 "message"
+  const svelteMatch = sveltePattern.exec(line);
+  if (svelteMatch) {
+    emitted += 1;
+    const file = svelteMatch[1].replace(/^.*\/(?:json-subschema-form\/)?/, "");
+    console.log(`::error file=${file},line=${svelteMatch[2]}::${svelteMatch[4].replace(/\|/g, "\\|")}`);
     continue;
   }
   // svelte-check --output machine: one JSON record per line

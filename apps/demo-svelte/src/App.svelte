@@ -1,5 +1,4 @@
 <script lang="ts">
-  import type { Snippet } from "svelte";
   import type { JsonSchema } from "@json-subschema-form/core";
   import { JsfForm } from "@json-subschema-form/svelte";
   import SubmitPanel from "./SubmitPanel.svelte";
