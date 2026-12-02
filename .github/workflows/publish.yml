@@ -1,0 +1,312 @@
+# Publishes the npm workspace packages (npmjs.org, OIDC trusted publishing)
+# and the NuGet packages (GitHub Packages -> GitHub Release -> NuGet.org, per
+# org decision DevelApp-ai/DevelApp-Repo-Global#73, with Certum signing per
+# org decision #38 and its #73 amendment). json-subschema-form issue #34.
+#
+# Trigger: pushing the release/publish branch carrying release.json
+# {"version": "..."} (org trigger-branch precedent; there is no
+# workflow_dispatch tooling here). Pull requests run the same build+pack+
+# verify jobs as a smoke lane, but never sign (org #38: PR builds skip
+# signing so no TOTP window is spent) and never publish.
+#
+# Channel order for NuGet (org #73, never reordered):
+#   1. GitHub Packages first (GITHUB_TOKEN)
+#   2. GitHub Release second (tag + signed nupkgs attached)
+#   3. NuGet.org last (NuGet/login@v1 trusted publishing; NO continue-on-error)
+#
+# Lars-side prerequisites (the workflow fails loudly without them):
+#   - npmjs.org trusted-publisher registrations for every
+#     @json-subschema-form/* package (org DevelApp-ai, repo
+#     json-subschema-form, workflow publish.yml, no environment)
+#   - NuGet.org trusted-publishing policies for JsonSubschemaForm.Core and
+#     JsonSubschemaForm.Blazor + the NUGET_USER org secret
+#   - CODE_SIGNING_CERT_FINGERPRINT_SHA256 / CODE_SIGNING_CERT_THUMBPRINT /
+#     CERTUM_SIMPLYSIGN_* org secrets visible to this repository
+name: Publish packages
+
+on:
+  push:
+    branches: ["release/publish"]
+  pull_request:
+    paths:
+      - "packages/**"
+      - "dotnet/**"
+      - "scripts/**"
+      - "package.json"
+      - ".github/workflows/publish.yml"
+
+permissions:
+  contents: read
+
+# One pipeline at a time per ref; the Certum SimplySign login session must
+# never overlap (2026-11-12 batch-push incident, see RuntimePluggableClassFactory).
+concurrency:
+  group: "publish-${{ github.ref }}"
+  cancel-in-progress: false
+
+jobs:
+  npm-build:
+    name: npm build + verify (no publish on PRs)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org/
+          # No package cache in release builds.
+      - name: Install dependencies
+        run: npm install
+      - name: Upgrade npm for trusted publishing (>= 11.5.1)
+        run: npm install -g npm@latest
+      - name: Validate pinned versions
+        run: node scripts/prepare-publish.mjs --check
+      - name: Build core dist (first; the Angular library resolves it)
+        run: npm run build --workspace @json-subschema-form/core
+      - name: Build the remaining package dists
+        run: |
+          npm run build --workspace @json-subschema-form/fixtures
+          npm run build --workspace @json-subschema-form/react
+          npm run build --workspace @json-subschema-form/vue
+          npm run build --workspace @json-subschema-form/svelte
+          npm run build --workspace @json-subschema-form/solid
+          npm run build --workspace @json-subschema-form/webcomponents
+      - name: Build the Angular library (ng-packagr)
+        run: |
+          npm run build:lib --workspace @json-subschema-form/angular
+          test -f packages/angular/dist/package.json
+      - name: Prepare publish manifests (exports -> dist)
+        run: node scripts/prepare-publish.mjs
+      - name: Verify packed artifacts (dry run)
+        run: node scripts/verify-publish.mjs
+      - name: Upload the prepared publish tree
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-publish-tree
+          path: |
+            packages
+            !packages/**/node_modules/**
+          if-no-files-found: error
+
+  nuget-build:
+    name: dotnet build + pack (unsigned)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node (for the release.json resolve step)
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Resolve release version
+        id: version
+        run: |
+          if [ -f release.json ]; then
+            v=$(node -p "JSON.parse(require('fs').readFileSync('release.json','utf8')).version")
+          else
+            v=$(node -p "JSON.parse(require('fs').readFileSync('packages/core/package.json','utf8')).version")
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+      - name: Build and test
+        run: |
+          dotnet build dotnet/JsonSubschemaForm.sln -c Release
+          dotnet test dotnet/JsonSubschemaForm.sln -c Release --no-build
+      - name: Pack (version ${{ steps.version.outputs.version }})
+        run: |
+          mkdir -p artifacts
+          dotnet pack dotnet/src/JsonSubschemaForm.Core/JsonSubschemaForm.Core.csproj \
+            -c Release --no-build -o ./artifacts /p:PackageVersion=${{ steps.version.outputs.version }}
+          dotnet pack dotnet/src/JsonSubschemaForm.Blazor/JsonSubschemaForm.Blazor.csproj \
+            -c Release --no-build -o ./artifacts /p:PackageVersion=${{ steps.version.outputs.version }}
+          test -f "./artifacts/JsonSubschemaForm.Core.${{ steps.version.outputs.version }}.nupkg"
+          test -f "./artifacts/JsonSubschemaForm.Blazor.${{ steps.version.outputs.version }}.nupkg"
+      - name: Upload unsigned packages
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuget-packages-unsigned
+          path: artifacts/*.nupkg
+          if-no-files-found: error
+
+  sign:
+    # Org decision #38 + #73 amendment: branch pushes sign; PR builds skip
+    # signing entirely so no TOTP window is spent on validation.
+    if: github.event_name == 'push'
+    needs: [nuget-build]
+    runs-on: windows-latest
+    steps:
+      - name: Download unsigned packages
+        uses: actions/download-artifact@v4
+        with:
+          name: nuget-packages-unsigned
+          path: ./artifacts
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Connect to Certum SimplySign
+        # Pinned by full commit SHA; proven by the LocalTaskhandler signing
+        # test (run 43089090840, 2026-11-11) and shaztechio/bunyi-app #171.
+        # Never sees CERTUM_SIMPLYSIGN_PASSWORD - that secret stays dormant.
+        uses: dismine/windows-app-signing-setup-action@89ae3b032d4bc7a5b98d1a42a34e61ecb6faad64
+        with:
+          certum-username: ${{ secrets.CERTUM_SIMPLYSIGN_USERID }}
+          certum-otp-uri: ${{ secrets.CERTUM_SIMPLYSIGN_OTP_URI }}
+          certum-key-id: ${{ secrets.CODE_SIGNING_CERT_THUMBPRINT }}
+          capture-diagnostics: 'false'
+      - name: Sign NuGet packages
+        # '--certificate-fingerprint' is the ONLY valid certificate-store
+        # lookup option - '--certificate-sha1' is not a dotnet nuget sign
+        # option on any SDK (org #73 amendment, 2026-11-12). Looks up
+        # CurrentUser\My, where the SimplySign action installs the cloud
+        # certificate.
+        shell: pwsh
+        env:
+          CERTUM_FINGERPRINT_SHA256: ${{ secrets.CODE_SIGNING_CERT_FINGERPRINT_SHA256 }}
+        run: |
+          $fp = ($env:CERTUM_FINGERPRINT_SHA256 -replace '\s','').ToUpperInvariant()
+          $packages = @(Get-ChildItem ./artifacts/*.nupkg)
+          if (-not $packages.Count) { throw 'No packages found to sign.' }
+          foreach ($p in $packages) {
+            dotnet nuget sign $p.FullName --certificate-fingerprint $fp --timestamper http://time.certum.pl
+            if ($LASTEXITCODE -ne 0) { throw "Signing failed (exit $LASTEXITCODE): $($p.Name)" }
+          }
+      - name: Verify signatures (gate)
+        shell: pwsh
+        run: |
+          $packages = @(Get-ChildItem ./artifacts/*.nupkg)
+          foreach ($p in $packages) {
+            dotnet nuget verify $p.FullName
+            if ($LASTEXITCODE -ne 0) { throw "Signature verification failed (exit $LASTEXITCODE): $($p.Name)" }
+          }
+      - name: Upload signed packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuget-packages-signed
+          path: artifacts/*.nupkg
+          if-no-files-found: error
+
+  publish-npm:
+    if: github.event_name == 'push'
+    needs: [npm-build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # OIDC token issuance for npm trusted publishing
+    steps:
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org/
+      - name: Upgrade npm for trusted publishing (>= 11.5.1)
+        run: npm install -g npm@latest
+      - name: Download the verified publish tree
+        uses: actions/download-artifact@v4
+        with:
+          name: npm-publish-tree
+          # The artifact's paths are relative to packages/ (upload strips the
+          # least common ancestor), so extracting into packages/ restores
+          # packages/<name>/... for the publish loop below.
+          path: packages
+      # Core first so the adapters' dependency is already on the registry.
+      - name: Publish to npmjs.org (OIDC trusted publishing)
+        run: |
+          set -e
+          for pkg in core fixtures react vue svelte solid webcomponents; do
+            (cd "packages/$pkg" && npm publish --access public)
+          done
+          (cd packages/angular/dist && npm publish --access public)
+
+  publish-nuget:
+    # Strict org #73 order: GitHub Packages -> GitHub Release -> NuGet.org.
+    # A sign failure blocks publishing (needs: sign). The NuGet.org push is
+    # last and has NO continue-on-error: a failure must be visible.
+    if: github.event_name == 'push' && needs.sign.result == 'success'
+    needs: [nuget-build, sign]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # release creation
+      packages: write # GitHub Packages
+      id-token: write # OIDC token issuance for NuGet.org trusted publishing
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node (for the release.json resolve step)
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Resolve release version
+        id: version
+        run: |
+          if [ -f release.json ]; then
+            v=$(node -p "JSON.parse(require('fs').readFileSync('release.json','utf8')).version")
+          else
+            v=$(node -p "JSON.parse(require('fs').readFileSync('packages/core/package.json','utf8')).version")
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+      - name: Download signed packages
+        uses: actions/download-artifact@v4
+        with:
+          name: nuget-packages-signed
+          path: ./artifacts
+      - name: Publish to GitHub Packages (channel 1)
+        run: |
+          dotnet nuget push ./artifacts/*.nupkg \
+            --api-key ${{ secrets.GITHUB_TOKEN }} \
+            --source https://nuget.pkg.github.com/DevelApp-ai/index.json \
+            --skip-duplicate
+      - name: Create GitHub Release (channel 2)
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v${{ steps.version.outputs.version }}
+          name: Release v${{ steps.version.outputs.version }}
+          body: |
+            ## NuGet packages (signed)
+
+            Published to GitHub Packages:
+            - JsonSubschemaForm.Core v${{ steps.version.outputs.version }}
+            - JsonSubschemaForm.Blazor v${{ steps.version.outputs.version }}
+
+            Stable releases are also published to NuGet.org:
+            - https://www.nuget.org/packages/JsonSubschemaForm.Core
+            - https://www.nuget.org/packages/JsonSubschemaForm.Blazor
+
+            ## npm packages
+
+            Published to npmjs.org under the @json-subschema-form scope
+            (core, fixtures, react, vue, svelte, solid, webcomponents,
+            angular), each v${{ steps.version.outputs.version }}:
+            https://www.npmjs.com/search?q=%40json-subschema-form
+          draft: false
+          prerelease: false
+          files: ./artifacts/*.nupkg
+      - name: NuGet.org login (OIDC -> temp API key, channel 3)
+        # Trusted publishing (org standard): this job's GitHub OIDC token is
+        # exchanged for a ~1-hour nuget.org API key, validated against the
+        # trusted publishing policy registered on nuget.org for this
+        # repository + workflow (Repository Owner: DevelApp-ai, Repository:
+        # json-subschema-form, Workflow File: publish.yml, Environment:
+        # none). NUGET_USER = the nuget.org profile name of the owning
+        # account (NOT an email). Fails loudly if the policy is missing.
+        id: nuget-login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}
+      - name: Publish to NuGet.org (channel 3, no silent failures)
+        run: |
+          dotnet nuget push ./artifacts/*.nupkg \
+            --api-key ${{ steps.nuget-login.outputs.NUGET_API_KEY }} \
+            --source https://api.nuget.org/v3/index.json \
+            --skip-duplicate

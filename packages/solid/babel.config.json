@@ -1,0 +1,6 @@
+{
+  "presets": [
+    ["babel-preset-solid", { "generate": "dom" }],
+    ["@babel/preset-typescript", { "isTSX": true, "allExtensions": true }]
+  ]
+}
