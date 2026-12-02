@@ -7,8 +7,13 @@
  *      through its declarations instead of the workspace TS source,
  *   2. strips .ts import extensions from src/ IN PLACE (the CI checkout is
  *      disposable; locally, re-checkout the src afterwards),
- *   3. runs ng-packagr, which compiles src/public-api.ts into dist/ with
- *      FESM bundles and a generated publishable package.json.
+ *   3. runs ng-packagr with tsconfig.lib.json (bundler resolution, strict
+ *      templates, partial compilation), which compiles src/public-api.ts
+ *      into dist/ with FESM bundles and a generated publishable package.json.
+ *
+ * Every child command's output is captured and, on failure, re-emitted as
+ * ::error:: workflow annotations so the real error text surfaces in the
+ * GitHub job annotations (raw logs are the failure point of earlier cycles).
  */
 import { existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
@@ -19,10 +24,30 @@ const scriptsDir = dirname(fileURLToPath(import.meta.url));
 const root = join(scriptsDir, "..");
 const pkg = join(root, "packages", "angular");
 
+function annotate(title, details) {
+  const tail = `${details}`.trim().slice(-3000);
+  const escaped = tail
+    .replace(/%/g, "%25")
+    .replace(/\r/g, "%0D")
+    .replace(/\n/g, "%0A");
+  console.log(`::error title=${title}::${escaped || "(no output captured)"}`);
+}
+
 function run(cmd, args, opts = {}) {
   console.log(`> ${cmd} ${args.join(" ")}${opts.cwd ? ` (in ${opts.cwd})` : ""}`);
-  const res = spawnSync(cmd, args, { stdio: "inherit", shell: process.platform === "win32", ...opts });
+  const res = spawnSync(cmd, args, {
+    stdio: "pipe",
+    encoding: "utf8",
+    shell: process.platform === "win32",
+    ...opts,
+  });
+  if (res.stdout) process.stdout.write(res.stdout);
+  if (res.stderr) process.stderr.write(res.stderr);
   if (res.status !== 0) {
+    annotate(
+      `${cmd} failed (exit ${res.status ?? "signal " + (res.signal ?? "unknown")})`,
+      res.error ? `${res.error}` : `${res.stderr ?? ""}\n${res.stdout ?? ""}`,
+    );
     throw new Error(`${cmd} ${args.join(" ")} failed with exit ${res.status}`);
   }
 }
@@ -30,7 +55,7 @@ function run(cmd, args, opts = {}) {
 if (!existsSync(join(root, "packages", "core", "dist", "index.d.ts"))) {
   throw new Error(
     "packages/core/dist is missing: build @json-subschema-form/core first " +
-    "(ng-packagr needs the core declarations, not the workspace TS source)"
+      "(ng-packagr needs the core declarations, not the workspace TS source)"
   );
 }
 // Point core's manifest at dist so ngc resolves declarations (publish shape).
@@ -38,9 +63,10 @@ run(process.execPath, [join(scriptsDir, "prepare-publish.mjs"), "--only", "core"
 
 // ngc has no allowImportingTsExtensions; strip in place (disposable checkout).
 run(process.execPath, [join(scriptsDir, "strip-import-extensions.mjs"), join(pkg, "src")]);
-run("npx", ["--no-install", "ng-packagr", "-p", "ng-package.json"], { cwd: pkg });
+run("npx", ["--no-install", "ng-packagr", "-p", "ng-package.json", "-c", "tsconfig.lib.json"], { cwd: pkg });
 
 if (!existsSync(join(pkg, "dist", "package.json"))) {
+  annotate("ng-packagr produced no dist package.json", "");
   throw new Error("packages/angular/dist/package.json missing after ng-packagr");
 }
 console.log("build-angular: ng-packagr dist ready (src left extension-stripped; CI checkouts are disposable)");
