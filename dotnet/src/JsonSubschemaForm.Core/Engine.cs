@@ -81,6 +81,102 @@ internal sealed class FormEngine : IFormEngine
         }
     }
 
+    /// <summary>
+    /// Default value for one array item, derived from the item template's
+    /// kind. Same mapping as the adapters' DefaultItemValue; pinned by the
+    /// 018 fixture so the TS core and this port agree.
+    /// </summary>
+    private static JsonNode? DefaultItemValue(SubschemaNode? itemNode)
+    {
+        return itemNode?.Kind switch
+        {
+            "integer" or "number" => JsonValue.Create(0.0),
+            "boolean" => JsonValue.Create(false),
+            "object" => new JsonObject(),
+            "array" => new JsonArray(),
+            "string" or null => JsonValue.Create(string.Empty),
+            _ => JsonValue.Create(string.Empty),
+        };
+    }
+
+    /// <summary>
+    /// Current mutable array at the pointer. Returns null when the op is a
+    /// no-op: the location exists but is not an array, or (unless
+    /// <paramref name="create"/>) the location is missing. When the location
+    /// is missing and create is true, a new array is stored at the pointer
+    /// (mirroring the TS core creating the container on addItem).
+    /// </summary>
+    private JsonArray? CurrentArray(string pointer, bool create)
+    {
+        var found = Pointer.TryGetPointer(_data, pointer, out var current);
+        if (!found)
+        {
+            // The TS core sees undefined: addItem creates the container,
+            // removeItem/moveItem are no-ops.
+            if (!create)
+            {
+                return null;
+            }
+            var created = new JsonArray();
+            _data = Pointer.SetPointer(_data, pointer, created);
+            return created;
+        }
+        // Found: JSON null is an existing location, so every op is a no-op
+        // (the TS core's Array.isArray(null) === false).
+        return current as JsonArray;
+    }
+
+    /// <summary>Shared tail of the array ops: NodeChanged + owner validation, like Change.</summary>
+    private void AfterArrayMutation(string pointer)
+    {
+        Emit(new EngineEvent.NodeChanged(pointer));
+        var owner = Validation.FindOwner(_tree, pointer);
+        if (owner is not null)
+        {
+            ValidateNode(owner.Id);
+        }
+    }
+
+    public void AddItem(string pointer, int? index = null, JsonNode? value = null)
+    {
+        var array = CurrentArray(pointer, create: true);
+        if (array is null)
+        {
+            return;
+        }
+        var owner = Validation.FindOwner(_tree, pointer);
+        var item = value?.DeepClone() ?? DefaultItemValue(owner?.ItemNode);
+        var at = index ?? array.Count;
+        at = Math.Clamp(at, 0, array.Count);
+        array.Insert(at, item);
+        AfterArrayMutation(pointer);
+    }
+
+    public void RemoveItem(string pointer, int index)
+    {
+        var array = CurrentArray(pointer, create: false);
+        if (array is null || index < 0 || index >= array.Count)
+        {
+            return;
+        }
+        array.RemoveAt(index);
+        AfterArrayMutation(pointer);
+    }
+
+    public void MoveItem(string pointer, int from, int to)
+    {
+        var array = CurrentArray(pointer, create: false);
+        if (array is null || from < 0 || from >= array.Count || to < 0 || to >= array.Count || from == to)
+        {
+            return;
+        }
+        var item = array[from];
+        array.RemoveAt(from);
+        // JsonNode values cannot be shared across parents: re-attach detached node.
+        array.Insert(to, item);
+        AfterArrayMutation(pointer);
+    }
+
     public IDisposable Subscribe(Action<EngineEvent> listener)
     {
         _listeners.Add(listener);

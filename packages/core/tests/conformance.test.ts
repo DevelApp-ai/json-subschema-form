@@ -49,12 +49,23 @@ describe("splitter conformance fixtures", () => {
       );
       const stepErrors = fixture.expect.stepErrors ?? [];
       (fixture.steps ?? []).forEach((step, index) => {
-        engine.change(step.change, step.value);
+        if ("op" in step) {
+          // Fixture format v2: dedicated array operations (M7).
+          if (step.op === "addItem") {
+            engine.addItem(step.pointer, step.index, step.value);
+          } else if (step.op === "removeItem") {
+            engine.removeItem(step.pointer, step.index ?? -1);
+          } else {
+            engine.moveItem(step.pointer, step.from ?? -1, step.to ?? -1);
+          }
+        } else {
+          engine.change(step.change, step.value);
+        }
         if (stepErrors[index] !== undefined) {
           assert.deepStrictEqual(
             projectErrors(engine.validateAll()),
             stepErrors[index],
-            `${fixture.name}: errors after step ${index} (${step.change})`,
+            `${fixture.name}: errors after step ${index} (${JSON.stringify(step)})`,
           );
         }
       });

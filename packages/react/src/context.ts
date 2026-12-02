@@ -2,12 +2,13 @@ import {
   createContext,
   useCallback,
   useContext,
+  useMemo,
   useSyncExternalStore,
 } from "react";
 import type { FormEngine, SubschemaNode, ValidationError } from "@json-subschema-form/core";
 import { findNodeById, getPointer } from "@json-subschema-form/core";
 import type { ExternalStore } from "./store.ts";
-import type { RenderObjectRegistry } from "./types.ts";
+import type { RenderObjectRegistry, ArrayOperations } from "./types.ts";
 
 export interface FormContextValue {
   engine: FormEngine;
@@ -38,6 +39,8 @@ export interface NodeData {
   /** Errors currently routed to this node. */
   errors: ValidationError[];
   onChange: (value: unknown) => void;
+  /** Array operations bound to this node's pointer (M7). */
+  operations: ArrayOperations;
 }
 
 /**
@@ -60,5 +63,13 @@ export function useNodeData(nodeId: string): NodeData {
     (next: unknown) => engine.change(node.pointer, next),
     [engine, node.pointer],
   );
-  return { node, value, errors, onChange };
+  const operations = useMemo<ArrayOperations>(
+    () => ({
+      addItem: (index, value) => engine.addItem(node.pointer, index, value),
+      removeItem: (index) => engine.removeItem(node.pointer, index),
+      moveItem: (from, to) => engine.moveItem(node.pointer, from, to),
+    }),
+    [engine, node.pointer],
+  );
+  return { node, value, errors, onChange, operations };
 }

@@ -1,0 +1,68 @@
+{
+  "name": "array-operations",
+  "description": "M7 dedicated array ops: addItem (append, insert at index, template default), removeItem, moveItem; out-of-range ops are no-ops.",
+  "schema": {
+    "type": "object",
+    "title": "Collection",
+    "required": ["tags"],
+    "properties": {
+      "tags": {
+        "type": "array",
+        "items": { "type": "string", "title": "Tag" }
+      },
+      "scores": {
+        "type": "array",
+        "items": { "type": "integer", "title": "Score" },
+        "minItems": 2
+      }
+    }
+  },
+  "initialData": { "tags": ["x"], "scores": [1, 2] },
+  "steps": [
+    { "op": "removeItem", "pointer": "/scores", "index": 1 },
+    { "op": "addItem", "pointer": "/scores", "value": 3 },
+    { "op": "addItem", "pointer": "/tags", "index": 0, "value": "a" },
+    { "op": "moveItem", "pointer": "/tags", "from": 0, "to": 1 },
+    { "op": "removeItem", "pointer": "/tags", "index": 9 },
+    { "op": "moveItem", "pointer": "/tags", "from": 9, "to": 0 },
+    { "op": "addItem", "pointer": "/tags" }
+  ],
+  "expect": {
+    "tree": {
+      "id": "",
+      "pointer": "",
+      "kind": "object",
+      "required": false,
+      "label": "Collection",
+      "children": [
+        {
+          "id": "/tags",
+          "pointer": "/tags",
+          "kind": "array",
+          "required": true,
+          "label": "tags",
+          "item": { "id": "/tags/-", "pointer": "/tags/-", "kind": "string", "required": false, "label": "Tag", "widget": "text" }
+        },
+        {
+          "id": "/scores",
+          "pointer": "/scores",
+          "kind": "array",
+          "required": false,
+          "label": "scores",
+          "item": { "id": "/scores/-", "pointer": "/scores/-", "kind": "integer", "required": false, "label": "Score", "widget": "number" }
+        }
+      ]
+    },
+    "stepErrors": [
+      [ { "pointer": "/scores", "nodeId": "/scores", "keyword": "minItems", "scope": "local" } ],
+      [],
+      [],
+      [],
+      [],
+      [],
+      []
+    ],
+    "dataAfter": { "tags": ["x", "a", ""], "scores": [1, 3] },
+    "submitResult": { "ok": true }
+  }
+}

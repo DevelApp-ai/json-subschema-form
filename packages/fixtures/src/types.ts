@@ -1,8 +1,27 @@
-export interface FixtureStep {
+/** A change step: sets the location at `change` to `value` (engine.change). */
+export interface ChangeStep {
   /** JSON Pointer into the data document; "" or "/" replaces the whole document. */
   change: string;
   value: unknown;
 }
+
+/**
+ * A dedicated array operation step (fixture format v2, M7): the engine op
+ * runs against the array at `pointer`; out-of-range indexes are no-ops.
+ */
+export interface OperationStep {
+  op: "addItem" | "removeItem" | "moveItem";
+  pointer: string;
+  /** addItem: insert index; omitted appends. */
+  index?: number;
+  /** moveItem: source and destination indexes. */
+  from?: number;
+  to?: number;
+  /** addItem: explicit item value; omitted uses the item template default. */
+  value?: unknown;
+}
+
+export type FixtureStep = ChangeStep | OperationStep;
 
 /** Stable error projection: no messages, so any implementation can match it. */
 export interface ExpectedError {

@@ -12,7 +12,7 @@ import type { FormEngine, SubschemaNode, ValidationError } from "@json-subschema
 import { findNodeById, getPointer } from "@json-subschema-form/core";
 import { createNodeStoreFactory } from "./store.ts";
 import type { ExternalStore } from "./store.ts";
-import type { RenderObjectRegistry } from "./types.ts";
+import type { RenderObjectRegistry, ArrayOperations } from "./types.ts";
 
 /** Provided by FormLogic; injected by every composable below. */
 export interface FormContextValue {
@@ -51,6 +51,8 @@ export interface NodeData {
   /** Errors currently routed to this node. */
   errors: ComputedRef<ValidationError[]>;
   onChange: (value: unknown) => void;
+  /** Array operations bound to this node's pointer (M7). */
+  operations: ArrayOperations;
 }
 
 /**
@@ -86,7 +88,12 @@ export function useNodeData(nodeId: string): NodeData {
   const onChange = (next: unknown): void => {
     engine.change(node.pointer, next);
   };
-  return { node, value, errors, onChange };
+  const operations: ArrayOperations = {
+    addItem: (index, value) => engine.addItem(node.pointer, index, value),
+    removeItem: (index) => engine.removeItem(node.pointer, index),
+    moveItem: (from, to) => engine.moveItem(node.pointer, from, to),
+  };
+  return { node, value, errors, onChange, operations };
 }
 
 /** Convenience for FormLogic.ts: builds the provided context value. */

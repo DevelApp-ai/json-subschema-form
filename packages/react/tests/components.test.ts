@@ -67,6 +67,25 @@ describe("FormLogic rendering", () => {
   it("SubFormLogic throws outside a FormLogic provider", () => {
     assert.throws(() => renderToString(createElement(SubFormLogic, { nodeId: "" })), /FormLogic/);
   });
+
+  it("renders array items with M7 per-item controls and the add button", () => {
+    const html = renderToString(
+      createElement(FormLogic, {
+        schema: { type: "object", properties: { tags: { type: "array", items: { type: "string" } } } },
+        initialData: { tags: ["a", "b"] },
+      }),
+    );
+    assert.ok(html.includes("jsf-array"));
+    assert.ok(html.includes("jsf-add"));
+    assert.equal(
+      (html.match(/jsf-item-controls/g) ?? []).length,
+      2,
+      "one controls block per item",
+    );
+    assert.equal((html.match(/jsf-remove/g) ?? []).length, 2);
+    assert.equal((html.match(/jsf-move-up/g) ?? []).length, 2);
+    assert.equal((html.match(/jsf-move-down/g) ?? []).length, 2);
+  });
 });
 
 describe("UISchema rendering", () => {

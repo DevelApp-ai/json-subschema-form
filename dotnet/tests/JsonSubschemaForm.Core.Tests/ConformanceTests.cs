@@ -53,13 +53,36 @@ public class ConformanceTests
         for (var index = 0; steps is not null && index < steps.Count; index++)
         {
             var step = steps[index]!.AsObject();
-            var pointer = Json.TryGetString(step["change"], out var p) ? p : "";
-            engine.Change(pointer, step["value"]?.DeepClone());
+            if (step.ContainsKey("op") && Json.TryGetString(step["op"], out var op))
+            {
+                // Fixture format v2: dedicated array operations (M7).
+                var pointer = Json.TryGetString(step["pointer"], out var p) ? p : "";
+                var opIndex = ReadInt(step, "index");
+                var from = ReadInt(step, "from");
+                var to = ReadInt(step, "to");
+                switch (op)
+                {
+                    case "addItem":
+                        engine.AddItem(pointer, ReadOptionalInt(step, "index"), step["value"]?.DeepClone());
+                        break;
+                    case "removeItem":
+                        engine.RemoveItem(pointer, opIndex);
+                        break;
+                    case "moveItem":
+                        engine.MoveItem(pointer, from, to);
+                        break;
+                }
+            }
+            else
+            {
+                var pointer = Json.TryGetString(step["change"], out var p) ? p : "";
+                engine.Change(pointer, step["value"]?.DeepClone());
+            }
             if (stepErrors is not null && index < stepErrors.Count && stepErrors[index] is not null)
             {
                 var actual = TreeProjection.ProjectErrors(engine.ValidateAll());
                 Assert.True(Json.DeepEquals(actual, stepErrors[index]),
-                    $"{name}: errors after step {index} ({pointer})\nactual:   {actual.ToJsonString()}\nexpected: {stepErrors[index]!.ToJsonString()}");
+                    $"{name}: errors after step {index}\nactual:   {actual.ToJsonString()}\nexpected: {stepErrors[index]!.ToJsonString()}");
             }
         }
 
@@ -80,5 +103,23 @@ public class ConformanceTests
             var result = engine.Submit();
             Assert.Equal(expectedOk, result.Ok);
         }
+    }
+
+    /// <summary>Reads an optional integer step field; missing or malformed reads as -1 (out of range).</summary>
+    private static int ReadInt(JsonObject step, string key)
+    {
+        return step.TryGetPropertyValue(key, out var node) && node is JsonValue value
+            && value.TryGetValue<int>(out var parsed)
+            ? parsed
+            : -1;
+    }
+
+    /// <summary>Reads an optional integer step field; missing or malformed reads as null (append).</summary>
+    private static int? ReadOptionalInt(JsonObject step, string key)
+    {
+        return step.TryGetPropertyValue(key, out var node) && node is JsonValue value
+            && value.TryGetValue<int>(out var parsed)
+            ? parsed
+            : null;
     }
 }

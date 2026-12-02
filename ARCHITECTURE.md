@@ -166,6 +166,12 @@ Rule of thumb for every adapter: it may only read node state, send `change`/`val
 | M4 | Vue adapter + demo app | Same fixtures render in Vue |
 | M5 | C# engine port + xUnit conformance runner | Full fixture suite green in C# |
 | M6 | Blazor component library + demo | Demo renders the same scenarios |
+| M7 | Dedicated array operations (fixture format v2, both engines, all adapters) | Fixture 018 + op tests green in TS and C# |
+| M8 | Svelte adapter + demo | Same fixtures render in Svelte |
+| M9 | Solid adapter + demo | Same fixtures render in Solid |
+| M10 | Web Components adapter (vanilla, zero-dependency) + demo | Same fixtures render as custom elements |
+| M11 | Angular adapter + demo | Same fixtures render in Angular |
+| M12 | MAUI (BlazorWebView) hosting documentation | Docs + sample wiring published |
 
 Each milestone is independently shippable; M3 already delivers a usable React library while the port matures.
 
@@ -245,3 +251,12 @@ UISchema was a pass-through placeholder until now; these decisions make it a rea
 - **Package reference, not framework reference.** A Razor class library consumed by Blazor WebAssembly apps cannot carry `FrameworkReference Microsoft.AspNetCore.App` (NETSDK1082: no browser-wasm runtime pack), so the library references `Microsoft.AspNetCore.Components.Web` as a package; the bUnit test project carries the framework reference (it never builds under the browser-wasm RID).
 - **bUnit render suite as the C# adapter spec.** All 17 shared fixtures render through the real components, plus interaction tests pinning the engine contract as seen from Blazor: owner-only validation on change (cross-node rules surface on ValidateAll/Submit, then clear live when the owning node revalidates), the empty-number absence rule, hidden render-only behavior, widget overrides, options branches, and array Add.
 - **Demo parity.** `dotnet/apps/demo-blazor` is a Blazor WebAssembly app rendering the same five scenarios as demo-react (fixtures 001/010/012 shapes plus the two UISchema showcases), with a SubmitPanel that prints the engine's SubmitResult. CI builds it in the `dotnet` job.
+
+### M7 decisions (2026-12-02)
+
+- **Dedicated array operations close D0 decision #3.** `addItem(pointer, index?, value?)`, `removeItem(pointer, index)`, and `moveItem(pointer, from, to)` land on the engine contract (TS `FormEngine`, C# `IFormEngine`); adapters stop rebuilding whole arrays through `change()`. Each op mutates the array, emits `nodeChanged` for the array pointer, and validates the owning node, exactly like `change()`.
+- **No-op bounds, never throws.** Out-of-range indexes are no-ops so widgets can render controls freely: `removeItem`/`moveItem` ignore bad indexes, `addItem` clamps the insert index to `[0, length]`, a missing location is created by `addItem` (like `change()` creating containers), and an existing non-array or JSON-null location makes every op a no-op (`Array.isArray(null) === false` on the TS side).
+- **Engine-derived defaults.** `addItem` without a value derives the item from the template node's kind (string `""`, integer/number `0`, boolean `false`, object `{}`, array `[]`) - the same mapping the adapters' `defaultItemValue` already used, now owned by the core so every adapter (and the C# port) agrees. Pinned by unit tests in both engines plus fixture 018.
+- **Fixture format v2.** `steps` entries are now `change` steps or `op` steps (`{ "op": "addItem" | "removeItem" | "moveItem", "pointer", ... }`); both conformance runners dispatch op steps to the engine methods. Fixture 018 pins the full vocabulary: default append, insert at index, explicit value, move, out-of-range no-ops, and the owner-node `minItems` error after `removeItem`.
+- **Widgets receive bound operations, still engine-free.** Each adapter's `useNodeData`/`JsfNode` now exposes `operations` bound to the node's pointer; array widgets render per-item controls (`.jsf-item-controls` with `.jsf-move-up`, `.jsf-move-down`, `.jsf-remove`, disabled at the bounds) and route Add through `addItem()` when operations are present (the legacy clone-and-`onChange` path stays as the fallback). The prop is additive and optional, so existing custom widgets compile and behave unchanged.
+- **Option-branch selection stays deferred.** Branch selection UX (and per-branch error surfacing, deferred since M2/M3) is deliberately out of this milestone; it needs its own fixture vocabulary and engine semantics. Tracked on the plan.

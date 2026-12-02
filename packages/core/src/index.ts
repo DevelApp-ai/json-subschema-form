@@ -8,6 +8,7 @@ export type {
   SubmitResult,
   EngineEvent,
   FormEngine,
+  ArrayOperations,
 } from "./types.ts";
 export { splitRoot } from "./splitter.ts";
 export { coerceUiRule } from "./uischema.ts";

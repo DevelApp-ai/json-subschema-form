@@ -154,6 +154,28 @@ public interface IFormEngine
     /// </summary>
     void Unset(string pointer);
 
+    /// <summary>
+    /// Dedicated array operations (D0 decision #3, M7). Each op mutates the
+    /// array at the pointer, emits NodeChanged for it, and validates the
+    /// owning node, exactly like <see cref="Change"/>. Out-of-range indexes
+    /// are no-ops; the TypeScript core mirrors this 1:1.
+    /// </summary>
+    /// <param name="pointer">JSON Pointer to the array location.</param>
+    /// <param name="index">
+    /// Insert index: null appends; otherwise clamped to [0, length].
+    /// </param>
+    /// <param name="value">
+    /// Explicit item value; null (or omitted) derives the item template's
+    /// default, same mapping as the adapters' DefaultItemValue.
+    /// </param>
+    void AddItem(string pointer, int? index = null, JsonNode? value = null);
+
+    /// <summary>Removes the item at the index; no-op when out of range.</summary>
+    void RemoveItem(string pointer, int index);
+
+    /// <summary>Moves the item at <paramref name="from"/> to <paramref name="to"/>; no-op when either is out of range.</summary>
+    void MoveItem(string pointer, int from, int to);
+
     IDisposable Subscribe(Action<EngineEvent> listener);
 
     /// <summary>Validates one node's subschema against its slice and updates its error entry.</summary>

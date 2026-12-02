@@ -43,6 +43,16 @@ public sealed class FormLogicContext
 }
 
 /// <summary>
+/// Engine array operations bound to the node's pointer (M7): widgets express
+/// intent (add/remove/move) instead of rebuilding the array through OnChange.
+/// Out-of-range indexes are no-ops in the engine.
+/// </summary>
+public sealed record ArrayOperations(
+    Action<int?, JsonNode?> AddItem,
+    Action<int> RemoveItem,
+    Action<int, int> MoveItem);
+
+/// <summary>
 /// Props for every widget component (defaults and overrides alike). Mirrors
 /// the React adapter's RenderObjectProps: widgets receive their data slice,
 /// errors, a change function, and pre-rendered child fragments, nothing more.
@@ -61,6 +71,9 @@ public sealed class WidgetProps
 
     /// <summary>Makes this node's location absent (the TS core stores undefined; used for cleared fields).</summary>
     public Action? OnRemove { get; init; }
+
+    /// <summary>Array operations bound to this node's pointer (array nodes).</summary>
+    public ArrayOperations? Operations { get; init; }
 
     /// <summary>Pre-rendered group children (already filtered for hidden).</summary>
     public RenderFragment? ChildContent { get; init; }
@@ -86,7 +99,7 @@ public sealed class WidgetProps
         return kind switch
         {
             "string" => JsonValue.Create(string.Empty),
-            "integer" or "number" => JsonValue.Create(0),
+            "integer" or "number" => JsonValue.Create(0.0),
             "boolean" => JsonValue.Create(false),
             "object" => new JsonObject(),
             "array" => new JsonArray(),
