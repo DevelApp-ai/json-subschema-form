@@ -8,7 +8,9 @@
  *   2. strips .ts import extensions from src/ IN PLACE (the CI checkout is
  *      disposable; locally, re-checkout the src afterwards),
  *   3. runs ng-packagr with tsconfig.lib.json (bundler resolution, strict
- *      templates, partial compilation), which compiles src/public-api.ts
+ *      templates, partial compilation), which compiles src/index.ts (the
+ *      same public entry as the workspace exports; ng-packagr requires an
+ *      index.ts entryFilePath when an index.ts is parallel to the entry)
  *      into dist/ with FESM bundles and a generated publishable package.json.
  *
  * Every child command's output is captured and, on failure, re-emitted as
@@ -46,7 +48,7 @@ function run(cmd, args, opts = {}) {
   if (res.status !== 0) {
     annotate(
       `${cmd} failed (exit ${res.status ?? "signal " + (res.signal ?? "unknown")})`,
-      res.error ? `${res.error}` : `${res.stderr ?? ""}\n${res.stdout ?? ""}`,
+      res.error ? `${res.error}` : `${res.stdout ?? ""}\n${res.stderr ?? ""}`,
     );
     throw new Error(`${cmd} ${args.join(" ")} failed with exit ${res.status}`);
   }
