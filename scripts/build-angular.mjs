@@ -38,7 +38,7 @@ run(process.execPath, [join(scriptsDir, "prepare-publish.mjs"), "--only", "core"
 
 // ngc has no allowImportingTsExtensions; strip in place (disposable checkout).
 run(process.execPath, [join(scriptsDir, "strip-import-extensions.mjs"), join(pkg, "src")]);
-run("npx", ["--no-install", "ng-packagr", "-c", "ng-package.json"], { cwd: pkg });
+run("npx", ["--no-install", "ng-packagr", "-p", "ng-package.json"], { cwd: pkg });
 
 if (!existsSync(join(pkg, "dist", "package.json"))) {
   throw new Error("packages/angular/dist/package.json missing after ng-packagr");
