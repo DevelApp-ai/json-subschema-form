@@ -1,0 +1,46 @@
+#!/usr/bin/env node
+/**
+ * Angular library build via ng-packagr (M15). ngc cannot consume
+ * allowImportingTsExtensions sources, so this script:
+ *   1. asserts the core dist build exists and prepares core's publish
+ *      manifest (exports -> dist) so ngc resolves @json-subschema-form/core
+ *      through its declarations instead of the workspace TS source,
+ *   2. strips .ts import extensions from src/ IN PLACE (the CI checkout is
+ *      disposable; locally, re-checkout the src afterwards),
+ *   3. runs ng-packagr, which compiles src/public-api.ts into dist/ with
+ *      FESM bundles and a generated publishable package.json.
+ */
+import { existsSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const scriptsDir = dirname(fileURLToPath(import.meta.url));
+const root = join(scriptsDir, "..");
+const pkg = join(root, "packages", "angular");
+
+function run(cmd, args, opts = {}) {
+  console.log(`> ${cmd} ${args.join(" ")}${opts.cwd ? ` (in ${opts.cwd})` : ""}`);
+  const res = spawnSync(cmd, args, { stdio: "inherit", shell: process.platform === "win32", ...opts });
+  if (res.status !== 0) {
+    throw new Error(`${cmd} ${args.join(" ")} failed with exit ${res.status}`);
+  }
+}
+
+if (!existsSync(join(root, "packages", "core", "dist", "index.d.ts"))) {
+  throw new Error(
+    "packages/core/dist is missing: build @json-subschema-form/core first " +
+    "(ng-packagr needs the core declarations, not the workspace TS source)"
+  );
+}
+// Point core's manifest at dist so ngc resolves declarations (publish shape).
+run(process.execPath, [join(scriptsDir, "prepare-publish.mjs"), "--only", "core"]);
+
+// ngc has no allowImportingTsExtensions; strip in place (disposable checkout).
+run(process.execPath, [join(scriptsDir, "strip-import-extensions.mjs"), join(pkg, "src")]);
+run("npx", ["--no-install", "ng-packagr", "-c", "ng-package.json"], { cwd: pkg });
+
+if (!existsSync(join(pkg, "dist", "package.json"))) {
+  throw new Error("packages/angular/dist/package.json missing after ng-packagr");
+}
+console.log("build-angular: ng-packagr dist ready (src left extension-stripped; CI checkouts are disposable)");

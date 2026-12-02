@@ -14,16 +14,21 @@
     "dist"
   ],
   "dependencies": {
-    "@json-subschema-form/core": "*"
+    "@json-subschema-form/core": "^0.1.0"
   },
   "devDependencies": {
     "esbuild": "^0.25.0",
     "typescript": "^5.8.0"
   },
   "scripts": {
-    "build": "esbuild src/index.ts --bundle --format=esm --platform=browser --outfile=dist/webcomponents.esm.js",
+    "build": "tsc -p tsconfig.build.json && esbuild src/index.ts --bundle --format=esm --platform=browser --outfile=dist/webcomponents.esm.js",
     "typecheck": "tsc -p tsconfig.json",
     "test": "node --test \"tests/**/*.test.ts\""
   },
-  "license": "MIT"
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DevelApp-ai/json-subschema-form.git",
+    "directory": "packages/webcomponents"
+  }
 }

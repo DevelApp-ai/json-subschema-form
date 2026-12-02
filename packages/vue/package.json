@@ -5,13 +5,15 @@
   "type": "module",
   "main": "./src/index.ts",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
   },
   "files": [
-    "src"
+    "src",
+    "dist"
   ],
   "dependencies": {
-    "@json-subschema-form/core": "*"
+    "@json-subschema-form/core": "^0.1.0"
   },
   "peerDependencies": {
     "vue": "^3.4.0"
@@ -20,8 +22,14 @@
     "vue": "^3.5.0"
   },
   "scripts": {
+    "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",
     "test": "node --test \"tests/**/*.test.ts\""
   },
-  "license": "MIT"
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DevelApp-ai/json-subschema-form.git",
+    "directory": "packages/vue"
+  }
 }
