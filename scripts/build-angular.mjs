@@ -16,6 +16,17 @@
  * Every child command's output is captured and, on failure, re-emitted as
  * ::error:: workflow annotations so the real error text surfaces in the
  * GitHub job annotations (raw logs are the failure point of earlier cycles).
+ *
+ * NOTE: packages/angular/package.json must NOT carry an `exports` map with
+ * string values. ng-packagr 19.2's generatePackageExports (write-package
+ * transform) runs `exports[subpath] ??= {}` and then assigns export
+ * conditions onto each entry; a string entry (e.g. "./package.json":
+ * "./package.json") survives the ??= (strings are not nullish) and the
+ * assignment throws "Cannot create property 'default' on string
+ * './package.json'". The guard for that case only exists in later ng-packagr
+ * releases. Dev resolution falls back to `main` (./src/index.ts); ng-packagr
+ * generates the full APF exports (types + fesm2022 + ./package.json) in the
+ * dist manifest itself.
  */
 import { existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";

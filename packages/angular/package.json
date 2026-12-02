@@ -4,10 +4,6 @@
   "description": "Angular adapter for json-subschema-form: standalone components + signals around the framework-agnostic core",
   "type": "module",
   "main": "./src/index.ts",
-  "exports": {
-    ".": "./src/index.ts",
-    "./package.json": "./package.json"
-  },
   "files": [
     "src",
     "dist"
