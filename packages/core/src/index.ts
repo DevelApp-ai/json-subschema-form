@@ -13,6 +13,12 @@ export type {
 export { splitRoot } from "./splitter.ts";
 export { coerceUiRule } from "./uischema.ts";
 export { createFormEngine, type CreateEngineOptions } from "./engine.ts";
+export {
+  createNodeStoreFactory,
+  pointerWithin,
+  errorSignature,
+  type ExternalStore,
+} from "./store.ts";
 export { createRefResolver, RefResolutionError, type RefResolver } from "./refresolver.ts";
 export {
   getPointer,

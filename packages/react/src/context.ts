@@ -7,7 +7,7 @@ import {
 } from "react";
 import type { FormEngine, SubschemaNode, ValidationError } from "@json-subschema-form/core";
 import { findNodeById, getPointer } from "@json-subschema-form/core";
-import type { ExternalStore } from "./store.ts";
+import type { ExternalStore } from "@json-subschema-form/core";
 import type { RenderObjectRegistry, ArrayOperations } from "./types.ts";
 
 export interface FormContextValue {

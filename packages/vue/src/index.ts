@@ -9,7 +9,7 @@ export {
   type FormContextValue,
   type NodeData,
 } from "./context.ts";
-export { createNodeStoreFactory, pointerWithin, type ExternalStore } from "./store.ts";
+export { createNodeStoreFactory, pointerWithin, type ExternalStore } from "@json-subschema-form/core";
 export {
   DefaultRenderObjects,
   TextField,

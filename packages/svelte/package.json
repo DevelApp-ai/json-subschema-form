@@ -1,0 +1,28 @@
+{
+  "name": "@json-subschema-form/svelte",
+  "version": "0.1.0",
+  "description": "Svelte adapter for json-subschema-form: thin bindings around the framework-agnostic core",
+  "type": "module",
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "files": ["src"],
+  "dependencies": {
+    "@json-subschema-form/core": "*"
+  },
+  "peerDependencies": {
+    "svelte": "^5.0.0"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^5.0.0",
+    "svelte": "^5.0.0",
+    "svelte-check": "^4.1.0",
+    "typescript": "^5.8.0"
+  },
+  "scripts": {
+    "typecheck": "svelte-check --output machine",
+    "test": "node --test \"tests/**/*.test.ts\""
+  }
+}

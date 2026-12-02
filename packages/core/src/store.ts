@@ -1,9 +1,11 @@
-import type { EngineEvent, FormEngine } from "@json-subschema-form/core";
+import type { EngineEvent, FormEngine } from "./types.ts";
 
 /**
- * Node-scoped version-counter store shared with the React adapter: a version counter that
- * bumps when an event concerns this node. React-free by design so the
- * subscription logic stays testable under plain node --test.
+ * The node-scoped external store shared by every adapter (React's
+ * useSyncExternalStore, Vue's ref-fed computeds, Svelte's $state counters).
+ * Framework-free by design: a version counter that bumps when an engine
+ * event concerns this node's subtree. Landed here per the M4 decision when
+ * the third adapter needed it; testable under plain node --test.
  */
 export interface ExternalStore {
   subscribe(listener: () => void): () => void;
