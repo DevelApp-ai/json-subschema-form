@@ -7,6 +7,10 @@
     <LangVersion>12</LangVersion>
     <RootNamespace>JsonSubschemaForm.Core</RootNamespace>
     <Description>Framework-agnostic form engine: JSON Schema splitting, validation, data ownership, and error routing. Native port of the TypeScript core, verified against the same conformance fixtures.</Description>
+    <Authors>DevelApp.ai ApS</Authors>
+    <Copyright>Copyright © DevelApp.ai ApS 2026</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/DevelApp-ai/json-subschema-form</RepositoryUrl>
   </PropertyGroup>
 
 </Project>

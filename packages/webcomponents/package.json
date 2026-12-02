@@ -9,7 +9,10 @@
     "./dist/webcomponents.esm.js": "./dist/webcomponents.esm.js",
     "./package.json": "./package.json"
   },
-  "files": ["src", "dist"],
+  "files": [
+    "src",
+    "dist"
+  ],
   "dependencies": {
     "@json-subschema-form/core": "*"
   },
@@ -21,5 +24,6 @@
     "build": "esbuild src/index.ts --bundle --format=esm --platform=browser --outfile=dist/webcomponents.esm.js",
     "typecheck": "tsc -p tsconfig.json",
     "test": "node --test \"tests/**/*.test.ts\""
-  }
+  },
+  "license": "MIT"
 }
