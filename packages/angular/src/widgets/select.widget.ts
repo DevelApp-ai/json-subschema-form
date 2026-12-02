@@ -6,7 +6,7 @@ import type { SubschemaNode, ValidationError } from "@json-subschema-form/core";
   template: `
     <label [class]="fieldClass()">
       <span class="jsf-label">{{ labelText() }}{{ requiredStar() }}</span>
-      <select class="jsf-input" [value]="stringValue()" (change)="onChange($event)">
+      <select class="jsf-input" [value]="stringValue()" (change)="onSelect($event)">
         <option value=""></option>
         @for (option of enumOptions(); track $index) {
           <option [value]="option">{{ option }}</option>
@@ -46,7 +46,7 @@ export class SelectWidget {
   );
   protected readonly stringValue = computed(() => (typeof this.value() === "string" ? this.value() : ""));
 
-  protected onChange(event: Event): void {
+  protected onSelect(event: Event): void {
     this.onChange()((event.target as HTMLSelectElement).value);
   }
 }

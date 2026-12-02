@@ -5,7 +5,7 @@ import type { SubschemaNode, ValidationError } from "@json-subschema-form/core";
   standalone: true,
   template: `
     <label [class]="fieldClass()">
-      <input class="jsf-input" type="checkbox" [checked]="checkedValue()" (change)="onChange($event)" />
+      <input class="jsf-input" type="checkbox" [checked]="checkedValue()" (change)="onCheck($event)" />
       <span class="jsf-label">{{ labelText() }}{{ requiredStar() }}</span>
       @if (errors().length > 0) {
         <ul class="jsf-errors">
@@ -33,7 +33,7 @@ export class CheckboxWidget {
   });
   protected readonly checkedValue = computed(() => this.value() === true);
 
-  protected onChange(event: Event): void {
+  protected onCheck(event: Event): void {
     this.onChange()((event.target as HTMLInputElement).checked);
   }
 }

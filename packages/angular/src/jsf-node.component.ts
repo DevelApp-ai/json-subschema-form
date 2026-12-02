@@ -1,5 +1,5 @@
 import { NgComponentOutlet } from "@angular/common";
-import { Component, computed, effect, inject, input, onCleanup, signal } from "@angular/core";
+import { Component, computed, effect, inject, input, signal } from "@angular/core";
 import type { Type } from "@angular/core";
 import { findNodeById, getPointer } from "@json-subschema-form/core";
 import { bindArrayOperations } from "./adapter.ts";
@@ -39,9 +39,10 @@ export class JsfNodeComponent {
   private readonly version = signal(0);
 
   constructor() {
-    effect(() => {
-      // Re-runs when the engine is rebuilt (new context identity) or the
-      // node id changes; the returned unsubscriber doubles as the cleanup.
+    // The effect callback receives the cleanup register function: every
+    // re-run (engine rebuild or node id change) disposes the previous
+    // subscription through it.
+    effect((onCleanup) => {
       const store = this.form.context().getNodeStore(this.nodeId());
       onCleanup(store.subscribe(() => this.version.set(store.getVersion())));
     });
