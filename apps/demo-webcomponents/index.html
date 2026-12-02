@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>json-subschema-form Web Components demo</title>
+    <link rel="stylesheet" href="./src/demo.css" />
+  </head>
+  <body>
+    <main class="app">
+      <h1>json-subschema-form Web Components demo</h1>
+      <p>
+        Fixture scenarios rendered by the same adapter as vanilla custom elements, straight from the
+        package's ES build (no bundler). Errors update live as you type; Submit runs the engine and
+        prints its result.
+      </p>
+      <div class="grid" id="grid"></div>
+    </main>
+    <!-- The package's ES build: run `npm run build -w packages/webcomponents`,
+         serve the repo root with any static server, and open this page. -->
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
