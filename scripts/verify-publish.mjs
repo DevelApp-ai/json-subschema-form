@@ -48,18 +48,34 @@ function pack(dir, packageName) {
         `stderr: ${(res.stderr ?? "").slice(-1500)} | stdout: ${(res.stdout ?? "").slice(-1500)}`,
     );
   }
-  const start = (res.stdout ?? "").indexOf("[");
-  if (start < 0) fail(`npm pack --dry-run printed no JSON for ${packageName}. stdout: ${(res.stdout ?? "").slice(-1500)}`);
-  let parsed;
+  // npm >= 11.5 prints `{ "<package-name>": <tarball> }` (proc-log logTar
+  // buffers a name-keyed object); older npm printed `[<tarball>]`. Sometimes
+  // the keyed object is itself wrapped in an array. Parse the whole stdout as
+  // one JSON document and find the tarball descriptor wherever it sits.
+  const text = (res.stdout ?? "").trim();
+  if (!text.startsWith("{") && !text.startsWith("[")) {
+    fail(`npm pack --dry-run printed no JSON for ${packageName}. stdout: ${text.slice(-1500)}`);
+  }
+  let doc;
   try {
-    parsed = JSON.parse((res.stdout ?? "").slice(start));
+    doc = JSON.parse(text);
   } catch (error) {
     fail(
-      `npm pack --dry-run output was not JSON for ${packageName}: ${error.message}. ` +
-        `stdout: ${(res.stdout ?? "").slice(-1500)}`,
+      `npm pack --dry-run output was not JSON for ${packageName}: ${error.message}. stdout tail: ${text.slice(-1500)}`,
     );
   }
-  const entry = Array.isArray(parsed) ? parsed[0] : parsed;
+  const tarballFrom = (node) => {
+    if (!node || typeof node !== "object") return null;
+    if (Array.isArray(node.files)) return node;
+    for (const value of Object.values(node)) {
+      if (value && typeof value === "object" && Array.isArray(value.files)) return value;
+    }
+    return null;
+  };
+  const entry = tarballFrom(doc) ?? (Array.isArray(doc) ? tarballFrom(doc[0]) : null);
+  if (!entry) {
+    fail(`unrecognized npm pack --json shape for ${packageName}. stdout tail: ${text.slice(-1500)}`);
+  }
   const files = (entry.files ?? []).map((f) => f.path);
   return { files, name: entry.name, version: entry.version };
 }
