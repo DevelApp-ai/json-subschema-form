@@ -102,6 +102,114 @@ export const CheckboxField: RenderObject = ({ node, value, errors, onChange }) =
     ...errorsList(errors),
   );
 
+/**
+ * M13 typed string widgets: the same field markup as TextField with a
+ * different input type. datetime maps to the HTML datetime-local input.
+ */
+function stringInputWidget(inputType: string): RenderObject {
+  return ({ node, value, errors, onChange }) => {
+    const ui = fieldUi(node);
+    return createElement(
+      "label",
+      { className: fieldClass("jsf-field", ui) },
+      createElement("span", { className: "jsf-label" }, labelText(node) + (node.required ? " *" : "")),
+      createElement("input", {
+        className: "jsf-input",
+        type: inputType,
+        placeholder: ui.placeholder,
+        value: typeof value === "string" ? value : "",
+        onChange: (event) => onChange((event.target as HTMLInputElement).value),
+      }),
+      helpNode(ui),
+      ...errorsList(errors),
+    );
+  };
+}
+
+export const DateField: RenderObject = stringInputWidget("date");
+export const DateTimeField: RenderObject = stringInputWidget("datetime-local");
+export const TimeField: RenderObject = stringInputWidget("time");
+export const EmailField: RenderObject = stringInputWidget("email");
+export const UrlField: RenderObject = stringInputWidget("url");
+export const PasswordField: RenderObject = stringInputWidget("password");
+
+/** Multiline strings (format: "textarea"); a plain textarea, not an input. */
+export const TextareaField: RenderObject = ({ node, value, errors, onChange }) => {
+  const ui = fieldUi(node);
+  return createElement(
+    "label",
+    { className: fieldClass("jsf-field", ui) },
+    createElement("span", { className: "jsf-label" }, labelText(node) + (node.required ? " *" : "")),
+    createElement("textarea", {
+      className: "jsf-input",
+      rows: 3,
+      placeholder: ui.placeholder,
+      value: typeof value === "string" ? value : "",
+      onChange: (event) => onChange((event.target as HTMLTextAreaElement).value),
+    }),
+    helpNode(ui),
+    ...errorsList(errors),
+  );
+};
+
+/** Radio group over the schema enum (UISchema override; enum defaults to select). */
+export const RadioField: RenderObject = ({ node, value, errors, onChange }) => {
+  const options = Array.isArray(node.schema.enum) ? (node.schema.enum as unknown[]) : [];
+  const ui = fieldUi(node);
+  return createElement(
+    "fieldset",
+    { className: fieldClass("jsf-field jsf-field-radio", ui) },
+    createElement("legend", { className: "jsf-legend" }, labelText(node) + (node.required ? " *" : "")),
+    createElement(
+      "div",
+      { className: "jsf-radios" },
+      options.map((option) => {
+        const text = String(option);
+        return createElement(
+          "label",
+          { key: text, className: "jsf-radio-option" },
+          createElement("input", {
+            className: "jsf-input",
+            type: "radio",
+            name: node.id,
+            value: text,
+            checked: value === text,
+            onChange: () => onChange(text),
+          }),
+          createElement("span", null, text),
+        );
+      }),
+    ),
+    helpNode(ui),
+    ...errorsList(errors),
+  );
+};
+
+/** Number slider (UISchema override); bounds come from minimum/maximum/multipleOf. */
+export const RangeField: RenderObject = ({ node, value, errors, onChange }) => {
+  const ui = fieldUi(node);
+  const schema = node.schema as { minimum?: number; maximum?: number; multipleOf?: number };
+  return createElement(
+    "label",
+    { className: fieldClass("jsf-field", ui) },
+    createElement("span", { className: "jsf-label" }, labelText(node) + (node.required ? " *" : "")),
+    createElement("input", {
+      className: "jsf-input",
+      type: "range",
+      min: typeof schema.minimum === "number" ? schema.minimum : undefined,
+      max: typeof schema.maximum === "number" ? schema.maximum : undefined,
+      step: typeof schema.multipleOf === "number" ? schema.multipleOf : undefined,
+      value: typeof value === "number" ? String(value) : "",
+      onChange: (event) => {
+        const raw = (event.target as HTMLInputElement).value;
+        onChange(raw === "" ? undefined : Number(raw));
+      },
+    }),
+    helpNode(ui),
+    ...errorsList(errors),
+  );
+};
+
 export const SelectField: RenderObject = ({ node, value, errors, onChange }) => {
   const options = Array.isArray(node.schema.enum) ? (node.schema.enum as unknown[]) : [];
   const ui = fieldUi(node);
@@ -246,6 +354,15 @@ export const DefaultRenderObjects: Record<string, RenderObject> = {
   number: NumberField,
   checkbox: CheckboxField,
   select: SelectField,
+  textarea: TextareaField,
+  date: DateField,
+  datetime: DateTimeField,
+  time: TimeField,
+  email: EmailField,
+  url: UrlField,
+  password: PasswordField,
+  radio: RadioField,
+  range: RangeField,
   group: GroupField,
   options: OptionsField,
   array: ArrayField,

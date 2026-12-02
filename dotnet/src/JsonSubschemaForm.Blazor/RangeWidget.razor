@@ -1,0 +1,47 @@
+@using System.Globalization
+@using JsonSubschemaForm.Core
+@using System.Text.Json.Nodes
+<label class="@WidgetMarkup.FieldClass("jsf-field", Props.FieldUi)">
+    <span class="jsf-label">@WidgetMarkup.LabelText(Props.Node)@WidgetMarkup.RequiredSuffix(Props.Node)</span>
+    <input class="jsf-input" type="range" min="@SchemaMinimum" max="@SchemaMaximum" step="@SchemaStep" value="@Display" @onchange="OnNumberChanged" />
+    @if (Props.FieldUi.Help is { } help)
+    {
+        <p class="jsf-help">@help</p>
+    }
+    <ErrorList Errors="Props.Errors" />
+</label>
+
+@code {
+    [Parameter]
+    public WidgetProps Props { get; set; } = null!;
+
+    private string Display => Json.TryGetNumber(Props.Value, out var number)
+        ? number.ToString(CultureInfo.InvariantCulture)
+        : "";
+
+    /// <summary>Bounds from the node schema (minimum/maximum/multipleOf), rendered only when present.</summary>
+    private string? SchemaMinimum => Json.TryGetNumber(Props.Node.Schema["minimum"], out var min)
+        ? min.ToString(CultureInfo.InvariantCulture)
+        : null;
+
+    private string? SchemaMaximum => Json.TryGetNumber(Props.Node.Schema["maximum"], out var max)
+        ? max.ToString(CultureInfo.InvariantCulture)
+        : null;
+
+    private string? SchemaStep => Json.TryGetNumber(Props.Node.Schema["multipleOf"], out var step)
+        ? step.ToString(CultureInfo.InvariantCulture)
+        : null;
+
+    private void OnNumberChanged(ChangeEventArgs e)
+    {
+        var raw = e.Value as string ?? string.Empty;
+        if (raw.Length == 0)
+        {
+            Props.OnRemove?.Invoke();
+        }
+        else if (double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed))
+        {
+            Props.OnChange(JsonValue.Create(parsed));
+        }
+    }
+}

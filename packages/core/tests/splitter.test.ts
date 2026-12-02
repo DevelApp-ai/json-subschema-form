@@ -140,3 +140,63 @@ describe("engine events", () => {
     assert.deepStrictEqual(engine.getData(), { a: "x" });
   });
 });
+
+describe("widget defaults (M13)", () => {
+  it("maps standard string formats to typed widgets", () => {
+    const tree = splitRoot({
+      properties: {
+        day: { type: "string", format: "date" },
+        startsAt: { type: "string", format: "date-time" },
+        at: { type: "string", format: "time" },
+        contact: { type: "string", format: "email" },
+        website: { type: "string", format: "uri" },
+        secret: { type: "string", format: "password" },
+        bio: { type: "string", format: "textarea" },
+      },
+    });
+    const widgets = Object.fromEntries(
+      tree.children.map((child) => [child.pointer, child.ui.kind === "field" ? child.ui.widget : "?"]),
+    );
+    assert.deepStrictEqual(widgets, {
+      "/day": "date",
+      "/startsAt": "datetime",
+      "/at": "time",
+      "/contact": "email",
+      "/website": "url",
+      "/secret": "password",
+      "/bio": "textarea",
+    });
+  });
+
+  it("keeps unknown formats and non-string kinds on the old defaults", () => {
+    const tree = splitRoot({
+      properties: {
+        iban: { type: "string", format: "iban" },
+        plain: { type: "string" },
+        count: { type: "integer", format: "date" },
+        flag: { type: "boolean" },
+        role: { enum: ["a", "b"] },
+      },
+    });
+    const widgets = Object.fromEntries(
+      tree.children.map((child) => [child.pointer, child.ui.kind === "field" ? child.ui.widget : "?"]),
+    );
+    assert.deepStrictEqual(widgets, {
+      "/iban": "text",
+      "/plain": "text",
+      "/count": "number",
+      "/flag": "checkbox",
+      "/role": "select",
+    });
+  });
+
+  it("lets UISchema override format-derived widgets", () => {
+    const tree = splitRoot(
+      { properties: { day: { type: "string", format: "date", title: "Day" } } },
+      { "/day": { widget: "text", label: "When" } },
+    );
+    const day = tree.children[0];
+    assert.equal(day.label, "When");
+    assert.ok(day.ui.kind === "field" && day.ui.widget === "text");
+  });
+});

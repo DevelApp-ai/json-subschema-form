@@ -256,4 +256,51 @@ public class FormRenderingTests : TestContext
         Assert.False(items[1].QuerySelector(".jsf-move-up")!.HasAttribute("disabled"));
         Assert.True(items[1].QuerySelector(".jsf-move-down")!.HasAttribute("disabled"));
     }
+
+    [Fact]
+    public void FormatDerivedWidgetsRenderTypedInputs()
+    {
+        using var ctx = new TestContext();
+        var cut = RenderFixture(ctx, FixtureLoader.ByName("019-widget-vocabulary.json"));
+
+        // The M13 format-derived defaults, one typed input each.
+        Assert.Single(cut.FindAll("textarea.jsf-input"));
+        Assert.Single(cut.FindAll("input.jsf-input[type=date]"));
+        Assert.Single(cut.FindAll("input.jsf-input[type=datetime-local]"));
+        Assert.Single(cut.FindAll("input.jsf-input[type=time]"));
+        Assert.Single(cut.FindAll("input.jsf-input[type=email]"));
+        Assert.Single(cut.FindAll("input.jsf-input[type=url]"));
+        Assert.Single(cut.FindAll("input.jsf-input[type=password]"));
+        // Enum keeps its select default; the unknown format stays text.
+        Assert.Single(cut.FindAll("select.jsf-input"));
+    }
+
+    [Fact]
+    public void RadioOverrideRendersEnumAndPicksValue()
+    {
+        using var ctx = new TestContext();
+        var cut = RenderFixture(ctx, FixtureLoader.ByName("019-widget-vocabulary.json"), childContent: ProbeFragment);
+        var engine = cut.FindComponent<EngineProbe>().Instance.Context.Engine;
+
+        var radios = cut.FindAll("input[type=radio]");
+        Assert.Equal(2, radios.Count);
+        radios[1].Change(true);
+
+        Assert.Equal("pro", engine.GetData()!.AsObject()["tier"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void RangeOverrideCarriesSchemaBoundsAndReportsNumbers()
+    {
+        using var ctx = new TestContext();
+        var cut = RenderFixture(ctx, FixtureLoader.ByName("019-widget-vocabulary.json"), childContent: ProbeFragment);
+        var engine = cut.FindComponent<EngineProbe>().Instance.Context.Engine;
+
+        var range = cut.Find("input.jsf-input[type=range]");
+        Assert.Equal("0", range.GetAttribute("min"));
+        Assert.Equal("10", range.GetAttribute("max"));
+
+        range.Change("7");
+        Assert.Equal(7, engine.GetData()!.AsObject()["priority"]!.GetValue<double>());
+    }
 }
