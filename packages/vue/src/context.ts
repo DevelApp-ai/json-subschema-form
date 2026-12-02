@@ -10,8 +10,8 @@ import {
 } from "vue";
 import type { FormEngine, SubschemaNode, ValidationError } from "@json-subschema-form/core";
 import { findNodeById, getPointer } from "@json-subschema-form/core";
-import { createNodeStoreFactory } from "./store.ts";
-import type { ExternalStore } from "./store.ts";
+import { createNodeStoreFactory } from "@json-subschema-form/core";
+import type { ExternalStore } from "@json-subschema-form/core";
 import type { RenderObjectRegistry, ArrayOperations } from "./types.ts";
 
 /** Provided by FormLogic; injected by every composable below. */

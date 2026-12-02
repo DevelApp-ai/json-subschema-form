@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { JsonSchema } from "@json-subschema-form/core";
 import { createFormEngine } from "@json-subschema-form/core";
 import { FormContext, type FormContextValue } from "./context.ts";
-import { createNodeStoreFactory } from "./store.ts";
+import { createNodeStoreFactory } from "@json-subschema-form/core";
 import { DefaultRenderObjects } from "./RenderObjects.ts";
 import { SubFormLogic } from "./SubFormLogic.ts";
 import type { PartialRenderObjectRegistry, RenderObjectRegistry } from "./types.ts";
