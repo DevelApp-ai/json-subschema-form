@@ -8,4 +8,4 @@ See [ARCHITECTURE.md](./ARCHITECTURE.md) for the full design: layered architectu
 
 Live demo (fixture scenarios plus the UISchema showcase, built from [apps/demo-react](./apps/demo-react)): https://develapp-ai.github.io/json-subschema-form/
 
-The C# side lives under [dotnet/](./dotnet): a native port of the core engine, a Blazor component library ([JsfForm](./dotnet/src/JsonSubschemaForm.Blazor) mirroring the React adapter), a bUnit suite rendering the same fixtures through the real components, and a Blazor WebAssembly demo ([dotnet/apps/demo-blazor](./dotnet/apps/demo-blazor)) with the same five scenarios.
+The C# side lives under [dotnet/](./dotnet): a native port of the core engine, a Blazor component library ([JsfForm](./dotnet/src/JsonSubschemaForm.Blazor) mirroring the React adapter), a bUnit suite rendering the same fixtures through the real components, and a Blazor WebAssembly demo ([dotnet/apps/demo-blazor](./dotnet/apps/demo-blazor)) with the same five scenarios. The Blazor components also host in .NET MAUI via BlazorWebView: see [docs/maui.md](./docs/maui.md).
