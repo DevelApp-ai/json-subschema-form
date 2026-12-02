@@ -14,45 +14,60 @@ const run = spawnSync("npm", ["run", "typecheck", "--workspaces", "--if-present"
 
 const output = `${run.stdout ?? ""}${run.stderr ?? ""}`;
 const tscPattern = /^(.+?)\((\d+),(\d+)\): (error TS\d+: .*)$/;
+const status = run.status ?? 0;
 let emitted = 0;
-for (const line of output.split("\n")) {
+
+/** Loosely extracts {file, line, message} from a svelte-check machine record. */
+function svelteDiagnostic(record) {
+  const isError =
+    record.level === "error" ||
+    record.severity === "error" ||
+    record.type === "error" ||
+    (record.type === "diagnostic" && record.level === "error");
+  if (!isError) return undefined;
+  const file = String(record.filename ?? record.file ?? record.filePath ?? "")
+    .replace(/^.*\/(?:json-subschema-form\/)?/, "");
+  const lineNo = record.start?.line ?? record.range?.start?.line ?? 1;
+  const message = record.message ?? record.text ?? "svelte-check error";
+  return { file, lineNo, message };
+}
+
+for (const rawLine of output.split("\n")) {
   if (emitted >= 10) break;
+  const line = rawLine.trim();
   // tsc: path(line,col): error TS
-  const match = tscPattern.exec(line.trim());
+  const match = tscPattern.exec(line);
   if (match) {
     emitted += 1;
     const file = match[1].replace(/^.*\/(?:json-subschema-form\/)?/, "");
     console.log(`::error file=${file},line=${match[2]}::${match[4].replace(/\|/g, "\\|")}`);
     continue;
   }
-  // svelte-check --output machine: one JSON diagnostic per line
-  const trimmed = line.trim();
-  if (!trimmed.startsWith("{")) continue;
+  // svelte-check --output machine: one JSON record per line
+  if (!line.startsWith("{")) continue;
   try {
-    const diagnostic = JSON.parse(trimmed);
-    if (diagnostic.type !== "diagnostic" || diagnostic.level !== "error") continue;
-    const file = String(diagnostic.filename ?? "")
-      .replace(/^.*\/(?:json-subschema-form\/)?/, "");
-    const lineNo = diagnostic.start?.line ?? 1;
-    const message = diagnostic.message ?? diagnostic.text ?? "svelte-check error";
+    const diagnostic = svelteDiagnostic(JSON.parse(line));
+    if (diagnostic === undefined) continue;
     emitted += 1;
-    console.log(`::error file=${file},line=${lineNo}::${String(message).replace(/\|/g, "\\|")}`);
+    const target = diagnostic.file === "" ? "" : `file=${diagnostic.file},line=${diagnostic.lineNo}`;
+    console.log(`::error ${target}::${String(diagnostic.message).slice(0, 700).replace(/\|/g, "\\|")}`);
   } catch {
     // Not JSON; ignore.
   }
 }
+
 // Fallback: the step failed but nothing matched the known formats (a crashed
-// tool or an unexpected output shape). Surface the most informative lines as
-// generic annotations so the failure is visible without raw log access.
-if (emitted === 0 && (run.status ?? 1) !== 0) {
+// tool or an unexpected output shape). Surface the most informative lines,
+// preferring real messages over npm's own error bookkeeping.
+if (emitted === 0 && status !== 0) {
   const lines = output
     .split("\n")
     .map((line) => line.trim())
-    .filter((line) => line.length > 0 && !/^\s*(>|npm warn)/.test(line));
-  const interesting = lines.filter((line) => /error/i.test(line)).slice(-8);
-  const chosen = interesting.length > 0 ? interesting : lines.slice(-8);
+    .filter((line) => line.length > 0 && !/^npm (error|warn)/.test(line) && !line.startsWith(">"));
+  const interesting = lines.filter((line) => /error/i.test(line)).slice(-10);
+  const chosen = interesting.length > 0 ? interesting : lines.slice(-10);
   for (const line of chosen) {
     console.log(`::error::${line.slice(0, 700).replace(/\|/g, "\\|")}`);
   }
 }
-process.exit(run.status ?? 0);
+process.exit(status);
