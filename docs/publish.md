@@ -23,13 +23,13 @@ The version must equal every `packages/*/package.json` version and the `<Version
 
 1. **GitHub Packages first** (`GITHUB_TOKEN`, `--skip-duplicate`).
 2. **GitHub Release second** (tag `v{version}`, both signed nupkgs attached).
-3. **NuGet.org last** via `NuGet/login@v1` OIDC trusted publishing (temp API key, `NUGET_USER` org secret). The step has no `continue-on-error`: a NuGet.org failure turns the job red instead of vanishing.
+3. **NuGet.org last** via `NuGet/login@v1` OIDC trusted publishing (temp API key; `user: larsbuch`, the nuget.org username of the account that created the policies). The step has no `continue-on-error`: a NuGet.org failure turns the job red instead of vanishing.
 
 Signing (push builds only; PRs skip it, per org #38) runs on `windows-latest` through the Certum SimplySign action and gates publishing: every nupkg is signed with `dotnet nuget sign --certificate-fingerprint <SHA-256> --timestamper http://time.certum.pl` and verified with `dotnet nuget verify` before anything is pushed. The publish pipeline runs one at a time (`concurrency: publish`), and the SimplySign login session must not overlap with signing in other repos.
 
 ## Lars-side prerequisites (the pipeline fails loudly without them)
 
 - npmjs.org trusted-publisher registrations for every `@json-subschema-form/*` package: organization DevelApp-ai, repository `json-subschema-form`, workflow file `publish.yml`, no environment. Note: new (greenfield) packages may need a one-time manual bootstrap publish or `npm trust` registration before trusted publishing attaches, and unvalidated trusted-publisher configurations expire 48 hours after creation until the first successful publish validates them.
-- NuGet.org trusted-publishing policies for `JsonSubschemaForm.Core` and `JsonSubschemaForm.Blazor` (repository `json-subschema-form`, workflow `publish.yml`, no environment) plus the `NUGET_USER` org secret (the nuget.org profile name, not an email).
+- NuGet.org trusted-publishing policies for `JsonSubschemaForm.Core` and `JsonSubschemaForm.Blazor` (repository `json-subschema-form`, workflow `publish.yml`, no environment), created by the `larsbuch` nuget.org account under the DevelApp organization. The `NuGet/login@v1` `user` input must be the username of the policy **creator**, not the policy owner: nuget.org's token exchange matches policies under the account that created them, and the first v0.1.0 attempt (2026-12-03) failed with HTTP 401 "No matching trust policy owned by user" while the login passed the owner. The workflow therefore hardcodes `user: larsbuch`.
 - Org secrets visible to this repository: `CODE_SIGNING_CERT_FINGERPRINT_SHA256`, `CODE_SIGNING_CERT_THUMBPRINT`, `CERTUM_SIMPLYSIGN_USERID`, `CERTUM_SIMPLYSIGN_OTP_URI` (the repo allowlist entry for the signing secrets).
 - The `@json-subschema-form` npm organization/scope owned by DevelApp-ai.
