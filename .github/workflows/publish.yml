@@ -114,6 +114,11 @@ jobs:
   nuget-build:
     name: dotnet build + pack (unsigned)
     runs-on: ubuntu-latest
+    continue-on-error: true # TEMP: a dotnet failure must not cancel the npm publish path (diagnostics run); revert after diagnosis
+    permissions:
+      contents: read
+      actions: read # TEMP: download this job's log for the failure diagnostics
+      issues: write # TEMP: post the failure log to issue #34
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -154,6 +159,21 @@ jobs:
           name: nuget-packages-unsigned
           path: artifacts/*.nupkg
           if-no-files-found: error
+      - name: TEMP post nuget-build log to issue #34 on failure
+        if: failure()
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const jobs = await github.rest.actions.listJobsForWorkflowRun({ owner: context.repo.owner, repo: context.repo.repo, run_id: context.runId, per_page: 100 });
+            const job = jobs.data.jobs.find((j) => j.name === context.job);
+            let log = '';
+            if (job) {
+              const res = await github.rest.actions.downloadJobLog({ owner: context.repo.owner, repo: context.repo.repo, job_id: job.id });
+              log = typeof res.data === 'string' ? res.data : JSON.stringify(res.data);
+            }
+            const keep = log.split('\n').filter((l) => /error|warn|failed|ERR|not found|E[0-9]{3}|exit|CS[0-9]{4}/i.test(l));
+            const body = 'TEMP nuget-build failure log (release/publish TEMP diagnostics run):\n\n```\n' + (keep.join('\n').slice(0, 15000) || log.slice(-15000)) + '\n```';
+            await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: 34, body: body.slice(0, 22000) });
 
   sign:
     # Org decision #38 + #73 amendment: branch pushes sign; PR builds skip
