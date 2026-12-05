@@ -19,7 +19,8 @@
 #     @json-subschema-form/* package (org DevelApp-ai, repo
 #     json-subschema-form, workflow publish.yml, no environment)
 #   - NuGet.org trusted-publishing policies for JsonSubschemaForm.Core and
-#     JsonSubschemaForm.Blazor + the NUGET_USER org secret
+#     JsonSubschemaForm.Blazor, created by the larsbuch nuget.org account
+#     (the NuGet/login user input must be the policy CREATOR, not the owner)
 #   - CODE_SIGNING_CERT_FINGERPRINT_SHA256 / CODE_SIGNING_CERT_THUMBPRINT /
 #     CERTUM_SIMPLYSIGN_* org secrets visible to this repository
 name: Publish packages
@@ -298,12 +299,20 @@ jobs:
         # trusted publishing policy registered on nuget.org for this
         # repository + workflow (Repository Owner: DevelApp-ai, Repository:
         # json-subschema-form, Workflow File: publish.yml, Environment:
-        # none). NUGET_USER = the nuget.org profile name of the owning
-        # account (NOT an email). Fails loudly if the policy is missing.
+        # none). The policies are OWNED by the DevelApp organization but
+        # were CREATED by the larsbuch account, and nuget.org's token
+        # exchange matches policies under the CREATOR's username, not the
+        # owner's: passing the owner fails with HTTP 401 "No matching trust
+        # policy owned by user '***' was found" plus the endpoint's own hint
+        # ("Make sure you are using the username of the policy creator, not
+        # the policy owner"). So `user` is the creator's profile name,
+        # hardcoded here because it is public information (the v0.1.0
+        # release run failed while the org-wide NUGET_USER secret resolved
+        # to the owner). Fails loudly if the policy is missing.
         id: nuget-login
         uses: NuGet/login@v1
         with:
-          user: ${{ secrets.NUGET_USER }}
+          user: larsbuch
       - name: Publish to NuGet.org (channel 3, no silent failures)
         run: |
           dotnet nuget push ./artifacts/*.nupkg \
