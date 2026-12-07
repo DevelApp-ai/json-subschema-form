@@ -1,6 +1,6 @@
 {
   "name": "@json-subschema-form/svelte",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Svelte adapter for json-subschema-form: thin bindings around the framework-agnostic core",
   "type": "module",
   "main": "./src/index.ts",

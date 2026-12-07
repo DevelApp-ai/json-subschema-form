@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>12</LangVersion>
     <RootNamespace>JsonSubschemaForm.Core</RootNamespace>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <Description>Framework-agnostic form engine: JSON Schema splitting, validation, data ownership, and error routing. Native port of the TypeScript core, verified against the same conformance fixtures.</Description>
     <Authors>DevelApp.ai ApS</Authors>
     <Copyright>Copyright © DevelApp.ai ApS 2026</Copyright>

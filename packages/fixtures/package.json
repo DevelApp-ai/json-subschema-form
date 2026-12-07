@@ -1,6 +1,6 @@
 {
   "name": "@json-subschema-form/fixtures",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Shared conformance fixtures and loader for json-subschema-form engines (TS core and C# port alike)",
   "type": "module",
   "main": "./src/index.ts",

@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>12</LangVersion>
     <RootNamespace>JsonSubschemaForm.Blazor</RootNamespace>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <Description>Blazor adapter for the json-subschema-form core: JsfForm, JsfNode, and the default widget components, mirroring the React adapter's contract.</Description>
     <Authors>DevelApp.ai ApS</Authors>
     <Copyright>Copyright © DevelApp.ai ApS 2026</Copyright>
