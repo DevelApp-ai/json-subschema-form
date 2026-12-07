@@ -327,13 +327,11 @@ jobs:
             --skip-duplicate
 
   temp-diagnostics:
-    # TEMP (revert after this run): the v0.1.1 release run 20 failed in
-    # npm-build and job logs are not readable from the sandbox; this job
-    # posts every failed job log tail to issue 34. Revert once the failure
-    # is understood. (Run 21 never started: the previous TEMP block broke
-    # the YAML block scalar indentation.)
+    # TEMP (revert after this run): posts every failed job log tail to
+    # issue 34 (v3: raw github.request for the logs endpoint - the octokit
+    # in github-script v8 no longer exposes rest.actions.downloadJobLog).
     if: github.event_name == 'push' && always()
-    needs: [npm-build, nuget-build, sign, publish-npm, publish-nuget]
+    needs: [publish-npm]
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -350,25 +348,28 @@ jobs:
               per_page: 100,
             });
             const failed = jobs.filter((j) => j.conclusion === 'failure');
+            let body = 'TEMP diagnostics for run ' + context.runId + ' (commit ' + context.sha.slice(0, 7) + ')\n\n| job | conclusion |\n|---|---|\n';
+            for (const j of jobs) {
+              body += '| ' + j.name + ' | ' + j.conclusion + ' |\n';
+            }
             if (failed.length === 0) {
               console.log('TEMP diagnostics: no failed jobs; nothing to post.');
               return;
             }
-            let body = 'TEMP diagnostics for run ' + context.runId + ' (commit ' + context.sha.slice(0, 7) + '): failed jobs: ' + failed.map((j) => j.name).join(', ') + '\n';
             for (const j of failed) {
               body += '\n## ' + j.name + '\n';
               try {
-                const log = await github.rest.actions.downloadJobLog({
+                const log = await github.request('GET /repos/{owner}/{repo}/actions/jobs/{job_id}/logs', {
                   owner: context.repo.owner,
                   repo: context.repo.repo,
                   job_id: j.id,
                 });
                 const text = typeof log.data === 'string' ? log.data : Buffer.from(log.data).toString('utf8');
                 const lines = text.split('\n');
-                const interesting = lines.filter((l) => /error|ERR|fail|not found|E4[0-9][0-9]|EOTP|Exception/i.test(l));
-                const tail = lines.slice(-120).join('\n');
+                const interesting = lines.filter((l) => /error|ERR|fail|not found|E4[0-9][0-9]|EOTP|Exception|403|401|trusted/i.test(l));
+                const tail = lines.slice(-150).join('\n');
                 body += '\n### matching lines\n\n~~~~\n' + interesting.join('\n').slice(-12000) + '\n~~~~\n';
-                body += '\n### last 120 lines\n\n~~~~\n' + tail.slice(-12000) + '\n~~~~\n';
+                body += '\n### last 150 lines\n\n~~~~\n' + tail.slice(-12000) + '\n~~~~\n';
               } catch (e) {
                 body += '\nlog download failed: ' + e + '\n';
               }
