@@ -325,3 +325,58 @@ jobs:
             --api-key ${{ steps.nuget-login.outputs.NUGET_API_KEY }} \
             --source https://api.nuget.org/v3/index.json \
             --skip-duplicate
+
+  temp-diagnostics:
+    # TEMP (revert after this run): the v0.1.1 release run #20 failed in
+    # npm-build at 4m8s and job logs are not readable from the sandbox;
+    # this job posts every failed job's log tail to issue #34. A revert
+    # commit follows once the failure is understood.
+    if: github.event_name == 'push' && always()
+    needs: [npm-build, nuget-build, sign, publish-npm, publish-nuget]
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      issues: write
+    steps:
+      - name: Post failed-job log tails to issue #34
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              run_id: context.runId,
+              per_page: 100,
+            });
+            const failed = jobs.filter((j) => j.conclusion === 'failure');
+            if (failed.length === 0) {
+              console.log('TEMP diagnostics: no failed jobs; nothing to post.');
+              return;
+            }
+            let body = `TEMP diagnostics for run ${context.runId} (commit ${context.sha.slice(0, 7)}): failed jobs: ${failed.map((j) => j.name).join(', ')}
+`;
+            for (const j of failed) {
+              body += `\n## ${j.name}\n`;
+              try {
+                const log = await github.rest.actions.downloadJobLog({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  job_id: j.id,
+                });
+                const text = typeof log.data === 'string' ? log.data : Buffer.from(log.data).toString('utf8');
+                const lines = text.split('\n');
+                const interesting = lines.filter((l) => /error|ERR|fail|not found|E4\\d\\d|EOTP|Exception/i.test(l));
+                const tail = lines.slice(-120).join('\n');
+                body += `\n### matching lines\n\n\`\`\`\n${interesting.join('\n').slice(-12000)}\n\`\`\`\n`;
+                body += `\n### last 120 lines\n\n\`\`\`\n${tail.slice(-12000)}\n\`\`\`\n`;
+              } catch (e) {
+                body += `\nlog download failed: ${e}\n`;
+              }
+            }
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: 34,
+              body,
+            });
+            core.setFailed(`failed jobs: ${failed.map((j) => j.name).join(', ')} - log tails posted to issue #34`);
