@@ -239,20 +239,21 @@ jobs:
           path: packages
       # Core first so the adapters' dependency is already on the registry.
       # TEMP (token publish run, revert after): npm trusted publishing cannot
-      # create new packages, so the first publish of each package goes through
-      # the NPM_TOKEN granular access token (NODE_AUTH_TOKEN). id-token: write
-      # is dropped from this job so the npm CLI uses the token, not OIDC.
-      - name: Publish to npmjs.org (one-time token-based first publish)
+      # create new packages, so the first publish of each package is STAGED via
+      # npm stage publish (no 2FA for any token type; Lars approves with 2FA on
+      # npmjs.com afterwards). id-token: write is dropped so the CLI uses the
+      # token, not OIDC.
+      - name: Publish to npmjs.org (one-time token-based staged first publish)
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           set -eo pipefail
           rm -f /tmp/npm-publish.log
           for pkg in core fixtures react vue svelte solid webcomponents; do
-            (cd "packages/$pkg" && npm publish --access public 2>&1 | tee -a /tmp/npm-publish.log)
+            (cd "packages/$pkg" && npm stage publish --access public 2>&1 | tee -a /tmp/npm-publish.log)
             echo "publish-exit=$? pkg=$pkg" >> /tmp/npm-publish.log
           done
-          (cd packages/angular/dist && npm publish --access public 2>&1 | tee -a /tmp/npm-publish.log)
+          (cd packages/angular/dist && npm stage publish --access public 2>&1 | tee -a /tmp/npm-publish.log)
           echo "publish-exit=$? pkg=angular" >> /tmp/npm-publish.log
       - name: TEMP post publish log to issue #34
         if: always()
@@ -263,8 +264,8 @@ jobs:
             let log = '';
             try { log = fs.readFileSync('/tmp/npm-publish.log', 'utf8'); } catch (e) { log = 'no publish log captured: ' + e.message; }
             const failed = /npm error/.test(log);
-            const published = (log.match(/\+ @json-subschema-form\/[a-z-]+@0\.1\.0/g) || []).length;
-            const body = 'TEMP token publish log (release/publish TEMP run; ' + (failed ? 'FAILURES PRESENT' : published + '/8 packages published (+ lines seen)') + '):\n\n```\n' + log.slice(-18000) + '\n```';
+            const staged = (log.match(/publish-exit=0/g) || []).length;
+            const body = 'TEMP staged publish log (release/publish TEMP run; ' + (failed ? 'FAILURES PRESENT' : staged + '/8 packages staged OK (pending Lars 2FA approval on npmjs.com)') + '):\n\n```\n' + log.slice(-18000) + '\n```';
             await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: 34, body: body.slice(0, 22000) });
 
   publish-nuget:
