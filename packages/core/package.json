@@ -1,6 +1,6 @@
 {
   "name": "@json-subschema-form/core",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Framework-agnostic JSON Schema splitter and form engine core for json-subschema-form",
   "type": "module",
   "main": "./src/index.ts",
