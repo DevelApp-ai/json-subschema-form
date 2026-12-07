@@ -49,6 +49,10 @@ jobs:
   npm-build:
     name: npm build + verify (no publish on PRs)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read # TEMP: download this job's log for the failure diagnostics
+      issues: write # TEMP: post the failure log to issue #34
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -91,10 +95,26 @@ jobs:
             packages
             !packages/**/node_modules/**
           if-no-files-found: error
+      - name: TEMP post job log to issue #34 on failure
+        if: failure()
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const jobs = await github.rest.actions.listJobsForWorkflowRun({ owner: context.repo.owner, repo: context.repo.repo, run_id: context.runId, per_page: 100 });
+            const job = jobs.data.jobs.find((j) => j.name === context.job);
+            let log = '';
+            if (job) {
+              const res = await github.rest.actions.downloadJobLog({ owner: context.repo.owner, repo: context.repo.repo, job_id: job.id });
+              log = typeof res.data === 'string' ? res.data : JSON.stringify(res.data);
+            }
+            const keep = log.split('\n').filter((l) => /error|warn|failed|ERR|not found|E[0-9]{3}|exit/i.test(l));
+            const body = 'TEMP npm-build failure log (release/publish token-publish TEMP run):\n\n```\n' + (keep.join('\n').slice(0, 15000) || log.slice(-15000)) + '\n```';
+            await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: 34, body: body.slice(0, 22000) });
 
   nuget-build:
     name: dotnet build + pack (unsigned)
     runs-on: ubuntu-latest
+    continue-on-error: true # TEMP: a dotnet failure must not cancel the npm publish path; revert after this run
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -139,7 +159,7 @@ jobs:
   sign:
     # Org decision #38 + #73 amendment: branch pushes sign; PR builds skip
     # signing entirely so no TOTP window is spent on validation.
-    if: github.event_name == 'push'
+    if: false # TEMP (token publish run 2026-12-07): skip signing so no Certum TOTP window is spent; revert after this run
     needs: [nuget-build]
     runs-on: windows-latest
     steps:
@@ -200,7 +220,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write # OIDC token issuance for npm trusted publishing
+      issues: write # TEMP: post the publish log to issue #34
     steps:
       - name: Setup Node
         uses: actions/setup-node@v5
@@ -218,13 +238,34 @@ jobs:
           # packages/<name>/... for the publish loop below.
           path: packages
       # Core first so the adapters' dependency is already on the registry.
-      - name: Publish to npmjs.org (OIDC trusted publishing)
+      # TEMP (token publish run, revert after): npm trusted publishing cannot
+      # create new packages, so the first publish of each package goes through
+      # the NPM_TOKEN granular access token (NODE_AUTH_TOKEN). id-token: write
+      # is dropped from this job so the npm CLI uses the token, not OIDC.
+      - name: Publish to npmjs.org (one-time token-based first publish)
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
-          set -e
+          set -eo pipefail
+          rm -f /tmp/npm-publish.log
           for pkg in core fixtures react vue svelte solid webcomponents; do
-            (cd "packages/$pkg" && npm publish --access public)
+            (cd "packages/$pkg" && npm publish --access public 2>&1 | tee -a /tmp/npm-publish.log)
+            echo "publish-exit=$? pkg=$pkg" >> /tmp/npm-publish.log
           done
-          (cd packages/angular/dist && npm publish --access public)
+          (cd packages/angular/dist && npm publish --access public 2>&1 | tee -a /tmp/npm-publish.log)
+          echo "publish-exit=$? pkg=angular" >> /tmp/npm-publish.log
+      - name: TEMP post publish log to issue #34
+        if: always()
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const fs = require('fs');
+            let log = '';
+            try { log = fs.readFileSync('/tmp/npm-publish.log', 'utf8'); } catch (e) { log = 'no publish log captured: ' + e.message; }
+            const failed = /npm error/.test(log);
+            const published = (log.match(/\+ @json-subschema-form\/[a-z-]+@0\.1\.0/g) || []).length;
+            const body = 'TEMP token publish log (release/publish TEMP run; ' + (failed ? 'FAILURES PRESENT' : published + '/8 packages published (+ lines seen)') + '):\n\n```\n' + log.slice(-18000) + '\n```';
+            await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: 34, body: body.slice(0, 22000) });
 
   publish-nuget:
     # Strict org #73 order: GitHub Packages -> GitHub Release -> NuGet.org.
