@@ -346,7 +346,7 @@ jobs:
     # issue 34 (v3: raw github.request for the logs endpoint - the octokit
     # in github-script v8 no longer exposes rest.actions.downloadJobLog).
     if: github.event_name == 'push' && always()
-    needs: [publish-npm]
+    needs: [publish-npm, publish-nuget]
     runs-on: ubuntu-latest
     permissions:
       actions: read
