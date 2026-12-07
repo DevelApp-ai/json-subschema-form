@@ -224,13 +224,28 @@ jobs:
           # packages/<name>/... for the publish loop below.
           path: packages
       # Core first so the adapters' dependency is already on the registry.
+      # A version that is already live is a hard npm error ("You cannot
+      # publish over the previously published versions"), and the v0.1.1
+      # TEMP diagnostics cycle left core@0.1.1 published while the rest of
+      # the loop aborted - so probe the registry and skip what is already
+      # published: the npm-side equivalent of the NuGet lanes' --skip-duplicate.
       - name: Publish to npmjs.org (OIDC trusted publishing)
         run: |
           set -e
           for pkg in core fixtures react vue svelte solid webcomponents; do
-            (cd "packages/$pkg" && npm publish --access public)
+            v=$(node -p "JSON.parse(require('fs').readFileSync('packages/$pkg/package.json','utf8')).version")
+            if npm view "@json-subschema-form/$pkg@$v" version >/dev/null 2>&1; then
+              echo "skip: @json-subschema-form/$pkg@$v is already on the registry"
+            else
+              (cd "packages/$pkg" && npm publish --access public)
+            fi
           done
-          (cd packages/angular/dist && npm publish --access public)
+          v=$(node -p "JSON.parse(require('fs').readFileSync('packages/angular/dist/package.json','utf8')).version")
+          if npm view "@json-subschema-form/angular@$v" version >/dev/null 2>&1; then
+            echo "skip: @json-subschema-form/angular@$v is already on the registry"
+          else
+            (cd packages/angular/dist && npm publish --access public)
+          fi
 
   publish-nuget:
     # Strict org #73 order: GitHub Packages -> GitHub Release -> NuGet.org.
