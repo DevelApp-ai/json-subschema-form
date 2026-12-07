@@ -139,8 +139,14 @@ jobs:
   sign:
     # Org decision #38 + #73 amendment: branch pushes sign; PR builds skip
     # signing entirely so no TOTP window is spent on validation.
+    # Ordering: sign also waits for publish-npm. A failing job cancels every
+    # in-progress sibling (that is what killed npm-build in release runs
+    # #12/#13/#15), so the npm lane must be fully published BEFORE the
+    # fragile Certum login can fail. The NuGet channel order (org #73) is
+    # unchanged; a sign failure still fails the run loudly and skips
+    # publish-nuget (its needs: sign gate).
     if: github.event_name == 'push'
-    needs: [nuget-build]
+    needs: [nuget-build, publish-npm]
     runs-on: windows-latest
     steps:
       - name: Download unsigned packages
