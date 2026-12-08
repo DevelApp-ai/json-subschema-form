@@ -16,7 +16,7 @@ The C# side lives under [dotnet/](./dotnet): a native port of the core engine, a
 
 Releases go through [docs/publish.md](./docs/publish.md): the npm packages publish to npmjs.org via OIDC trusted publishing (no stored tokens), and the NuGet packages follow the org-standard channel order (GitHub Packages, GitHub Release with signed nupkgs, then NuGet.org), with Certum signing gating the release. Pushing the `release/publish` branch with a `release.json` triggers a release; pull requests run the same jobs as a smoke lane without signing or publishing.
 
-Current release: **v0.1.1** (all 8 npm packages live on npmjs.org via OIDC trusted publishing; GitHub Packages and the signed GitHub Release are out; NuGet.org is pending a nuget.org trusted-publishing policy fix).
+Current release: **v0.1.1** (all 8 npm packages live on npmjs.org via OIDC trusted publishing; DevelApp.JsonSubschemaForm.Core/.Blazor live on NuGet.org via trusted publishing under the DevelApp org policy; signed GitHub Release v0.1.1 is out).
 
 ## License
 
