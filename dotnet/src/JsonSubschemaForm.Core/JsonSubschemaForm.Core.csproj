@@ -6,6 +6,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>12</LangVersion>
     <RootNamespace>JsonSubschemaForm.Core</RootNamespace>
+    <!-- Published NuGet package ID: the nuget.org trusted-publishing
+         policy (DevelApp org) is glob-scoped to DevelApp.JsonSubschemaForm*;
+         assembly and namespace names stay JsonSubschemaForm.*. -->
+    <PackageId>DevelApp.JsonSubschemaForm.Core</PackageId>
     <Version>0.1.1</Version>
     <Description>Framework-agnostic form engine: JSON Schema splitting, validation, data ownership, and error routing. Native port of the TypeScript core, verified against the same conformance fixtures.</Description>
     <Authors>DevelApp.ai ApS</Authors>
