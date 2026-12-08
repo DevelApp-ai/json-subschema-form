@@ -18,9 +18,11 @@
 #   - npmjs.org trusted-publisher registrations for every
 #     @json-subschema-form/* package (org DevelApp-ai, repo
 #     json-subschema-form, workflow publish.yml, no environment)
-#   - NuGet.org trusted-publishing policies for JsonSubschemaForm.Core and
-#     JsonSubschemaForm.Blazor, created by the larsbuch nuget.org account
-#     (the NuGet/login user input must be the policy CREATOR, not the owner)
+#   - NuGet.org trusted-publishing policy (DevelApp org-owned, package glob
+#     DevelApp.JsonSubschemaForm*) covering
+#     DevelApp.JsonSubschemaForm.Core/.Blazor, created by the larsbuch
+#     nuget.org account (the NuGet/login user input must be the policy
+#     CREATOR, not the owner)
 #   - CODE_SIGNING_CERT_FINGERPRINT_SHA256 / CODE_SIGNING_CERT_THUMBPRINT /
 #     CERTUM_SIMPLYSIGN_* org secrets visible to this repository
 name: Publish packages
@@ -126,8 +128,8 @@ jobs:
             -c Release --no-build -o ./artifacts /p:PackageVersion=${{ steps.version.outputs.version }}
           dotnet pack dotnet/src/JsonSubschemaForm.Blazor/JsonSubschemaForm.Blazor.csproj \
             -c Release --no-build -o ./artifacts /p:PackageVersion=${{ steps.version.outputs.version }}
-          test -f "./artifacts/JsonSubschemaForm.Core.${{ steps.version.outputs.version }}.nupkg"
-          test -f "./artifacts/JsonSubschemaForm.Blazor.${{ steps.version.outputs.version }}.nupkg"
+          test -f "./artifacts/DevelApp.JsonSubschemaForm.Core.${{ steps.version.outputs.version }}.nupkg"
+          test -f "./artifacts/DevelApp.JsonSubschemaForm.Blazor.${{ steps.version.outputs.version }}.nupkg"
       - name: Upload unsigned packages
         if: github.event_name == 'push'
         uses: actions/upload-artifact@v4
@@ -298,12 +300,12 @@ jobs:
             ## NuGet packages (signed)
 
             Published to GitHub Packages:
-            - JsonSubschemaForm.Core v${{ steps.version.outputs.version }}
-            - JsonSubschemaForm.Blazor v${{ steps.version.outputs.version }}
+            - DevelApp.JsonSubschemaForm.Core v${{ steps.version.outputs.version }}
+            - DevelApp.JsonSubschemaForm.Blazor v${{ steps.version.outputs.version }}
 
             Stable releases are also published to NuGet.org:
-            - https://www.nuget.org/packages/JsonSubschemaForm.Core
-            - https://www.nuget.org/packages/JsonSubschemaForm.Blazor
+            - https://www.nuget.org/packages/DevelApp.JsonSubschemaForm.Core
+            - https://www.nuget.org/packages/DevelApp.JsonSubschemaForm.Blazor
 
             ## npm packages
 

@@ -15,7 +15,7 @@ The Blazor adapter ([dotnet/src/JsonSubschemaForm.Blazor](../dotnet/src/JsonSubs
 </ItemGroup>
 ```
 
-or the NuGet package (`JsonSubschemaForm.Blazor`), once published. The library references `Microsoft.AspNetCore.Components.Web` as a package (not a `FrameworkReference`), so it composes cleanly with the MAUI Blazor WebView host.
+or the NuGet package (`DevelApp.JsonSubschemaForm.Blazor`), once published. The library references `Microsoft.AspNetCore.Components.Web` as a package (not a `FrameworkReference`), so it composes cleanly with the MAUI Blazor WebView host.
 
 ## 1. Register the Blazor WebView services
 
